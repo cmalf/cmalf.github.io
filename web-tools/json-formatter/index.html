@@ -1,9 +1,17 @@
 <!DOCTYPE html>
-<html lang="id">
+<html lang="en">
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>JSON Formatter &amp; Validator</title>
+<meta name="description" content="Format, minify, and validate JSON right in your browser without sending data to a server.">
+<link rel="canonical" href="https://cmalf.github.io/web-tools/json-formatter/index.html">
+<meta property="og:title" content="JSON Formatter & Validator — Cmalf Dev">
+<meta property="og:description" content="Format, minify, and validate JSON right in your browser without sending data to a server.">
+<meta property="og:type" content="website">
+<link rel="icon" href="/icons/favicon-32x32.png" sizes="32x32" type="image/png">
+<link rel="apple-touch-icon" href="/icons/apple-touch-icon.png">
+
 <style>
 *{box-sizing:border-box}body{margin:0;font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;background:#0e1014;color:#e7e9ee}
 .wrap{max-width:980px;margin:0 auto;padding:24px 18px 40px}h1{font-size:22px;margin:0 0 6px}p{color:#9aa3b2;margin:0 0 18px;line-height:1.6}
@@ -17,27 +25,27 @@ label{font-size:13px;color:#9aa3b2}
 <body>
 <div class="wrap">
 <h1>{ } JSON Formatter &amp; Validator</h1>
-<p>Tempel JSON berantakan, langsung jadi rapi — semua diproses di browser, tanpa dikirim ke server.</p>
+<p>Paste messy JSON and get it tidy instantly — everything is processed in your browser, never sent to a server.</p>
 <div class="bar">
 <button class="primary" onclick="format(false)">Format</button>
 <button onclick="format(true)">Minify</button>
-<button onclick="validate()">Validasi</button>
-<button onclick="copyOut()">Salin Hasil</button>
-<button onclick="loadSample()">Contoh</button>
-<button onclick="clearAll()">Hapus</button>
-<label>Indent <select id="indent"><option value="2">2 spasi</option><option value="4">4 spasi</option><option value="tab">Tab</option></select></label>
+<button onclick="validate()">Validate</button>
+<button onclick="copyOut()">Copy Result</button>
+<button onclick="loadSample()">Sample</button>
+<button onclick="clearAll()">Clear</button>
+<label>Indent <select id="indent"><option value="2">2 spaces</option><option value="4">4 spaces</option><option value="tab">Tab</option></select></label>
 </div>
 <div class="grid">
 <textarea id="input" placeholder='{"nama":"cmalf","tools":["json","regex"]}' spellcheck="false"></textarea>
-<pre id="output" aria-label="Hasil">Hasil akan muncul di sini…</pre>
+<pre id="output" aria-label="Result">The result will appear here…</pre>
 </div>
-<div class="status" id="status">Siap. Tempel JSON di kolom kiri.</div>
+<div class="status" id="status">Ready. Paste JSON in the left column.</div>
 </div>
 <script>
 const $=id=>document.getElementById(id);
 function parseInput(){
   const raw=$('input').value.trim();
-  if(!raw) throw new Error('Kolom input masih kosong.');
+  if(!raw) throw new Error('The input column is still empty.');
   return JSON.parse(raw);
 }
 function indentValue(){
@@ -48,27 +56,27 @@ function format(minify){
   try{
     const data=parseInput();
     $('output').textContent=minify ? JSON.stringify(data) : JSON.stringify(data,null,indentValue());
-    $('status').innerHTML='<span class="ok">✓ JSON valid.</span> '+(Array.isArray(data)?data.length+' item':typeof data);
+    $('status').innerHTML='<span class="ok">✓ JSON is valid.</span> '+(Array.isArray(data)?data.length+' item':typeof data);
   }catch(e){
     $('output').textContent='';
-    $('status').innerHTML='<span class="err">✗ JSON tidak valid:</span> '+e.message;
+    $('status').innerHTML='<span class="err">✗ Invalid JSON:</span> '+e.message;
   }
 }
 function validate(){
-  try{parseInput();$('status').innerHTML='<span class="ok">✓ JSON valid, siap dipakai.</span>';}
-  catch(e){$('status').innerHTML='<span class="err">✗ JSON tidak valid:</span> '+e.message;}
+  try{parseInput();$('status').innerHTML='<span class="ok">✓ JSON is valid and ready to use.</span>';}
+  catch(e){$('status').innerHTML='<span class="err">✗ Invalid JSON:</span> '+e.message;}
 }
 async function copyOut(){
   const t=$('output').textContent;
-  if(!t||t.startsWith('Hasil akan')) return;
-  try{await navigator.clipboard.writeText(t);$('status').textContent='Hasil disalin.';}
-  catch(e){$('status').textContent='Gagal menyalin, blok hasil lalu salin manual.';}
+  if(!t||t.startsWith('The result will')) return;
+  try{await navigator.clipboard.writeText(t);$('status').textContent='Result copied.';}
+  catch(e){$('status').textContent='Copy failed — select the result and copy it manually.';}
 }
 function loadSample(){
-  $('input').value=JSON.stringify({nama:"cmalf",proyek:"web-tools",tools:["json-formatter","regex-tester"],aktif:true,versi:1},null,2);
+  $('input').value=JSON.stringify({name:"cmalf",project:"web-tools",tools:["json-formatter","regex-tester"],active:true,version:1},null,2);
   format(false);
 }
-function clearAll(){$('input').value='';$('output').textContent='Hasil akan muncul di sini…';$('status').textContent='Siap.';}
+function clearAll(){$('input').value='';$('output').textContent='The result will appear here…';$('status').textContent='Ready.';}
 </script>
 </body>
 </html>

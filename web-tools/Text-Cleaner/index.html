@@ -1,9 +1,17 @@
 <!DOCTYPE html>
-<html lang="id">
+<html lang="en">
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>Text Cleaner</title>
+<meta name="description" content="Clean up pasted text: tidy spaces, remove empty and duplicate lines, sort, and change case.">
+<link rel="canonical" href="https://cmalf.github.io/web-tools/text-cleaner/index.html">
+<meta property="og:title" content="Text Cleaner — Cmalf Dev">
+<meta property="og:description" content="Clean up pasted text: tidy spaces, remove empty and duplicate lines, sort, and change case.">
+<meta property="og:type" content="website">
+<link rel="icon" href="/icons/favicon-32x32.png" sizes="32x32" type="image/png">
+<link rel="apple-touch-icon" href="/icons/apple-touch-icon.png">
+
 <style>
 *{box-sizing:border-box}body{margin:0;font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,sans-serif;background:#fafafa;color:#111}
 .wrap{max-width:980px;margin:0 auto;padding:24px 18px 40px}h1{font-size:22px;margin:0 0 6px}p{color:#666;line-height:1.6}
@@ -16,41 +24,41 @@ textarea{width:100%;min-height:340px;padding:15px;border:1px solid #ddd;border-r
 <body>
 <div class="wrap">
 <h1>🧹 Text Cleaner</h1>
-<p>Bersihkan teks tempelan dalam sekali klik — semua diproses lokal di browser, tanpa dikirim ke server.</p>
+<p>Clean up pasted text in one click — everything is processed locally in your browser, never sent to a server.</p>
 <div class="opts">
-<label><input type="checkbox" id="optEmpty" checked> Hapus baris kosong</label>
-<label><input type="checkbox" id="optDup" checked> Hapus baris duplikat</label>
-<label><input type="checkbox" id="optTrim" checked> Rapikan spasi tiap baris</label>
-<label><input type="checkbox" id="optSort"> Urutkan A–Z</label>
+<label><input type="checkbox" id="optEmpty" checked> Remove empty lines</label>
+<label><input type="checkbox" id="optDup" checked> Remove duplicate lines</label>
+<label><input type="checkbox" id="optTrim" checked> Tidy spacing on every line</label>
+<label><input type="checkbox" id="optSort"> Sort A–Z</label>
 </div>
 <div class="bar">
-<button class="primary" onclick="clean()">Bersihkan</button>
-<button onclick="transform('upper')">HURUF BESAR</button>
-<button onclick="transform('lower')">huruf kecil</button>
-<button onclick="transform('title')">Judul Kata</button>
-<button onclick="copyOut()">Salin Hasil</button>
-<button onclick="loadSample()">Contoh</button>
-<button onclick="clearAll()">Hapus</button>
+<button class="primary" onclick="clean()">Clean</button>
+<button onclick="transform('upper')">UPPERCASE</button>
+<button onclick="transform('lower')">lowercase</button>
+<button onclick="transform('title')">Title Case</button>
+<button onclick="copyOut()">Copy Result</button>
+<button onclick="loadSample()">Sample</button>
+<button onclick="clearAll()">Clear</button>
 </div>
 <div class="grid">
-<textarea id="input" placeholder="Tempel teks berantakan di sini…" spellcheck="false"></textarea>
-<textarea id="output" placeholder="Hasil bersih muncul di sini…" readonly spellcheck="false"></textarea>
+<textarea id="input" placeholder="Paste messy text here…" spellcheck="false"></textarea>
+<textarea id="output" placeholder="Clean result appears here…" readonly spellcheck="false"></textarea>
 </div>
-<div class="stats" id="stats">0 karakter · 0 kata · 0 baris</div>
+<div class="stats" id="stats">0 characters · 0 words · 0 lines</div>
 </div>
 <script>
 const $=id=>document.getElementById(id);
 function updateStats(t){
   const words=t.trim()?t.trim().split(/\s+/).length:0;
   const lines=t?t.split('\n').length:0;
-  $('stats').textContent=t.length.toLocaleString('id-ID')+' karakter · '+words.toLocaleString('id-ID')+' kata · '+lines+' baris';
+  $('stats').textContent=t.length.toLocaleString('en-US')+' characters · '+words.toLocaleString('en-US')+' words · '+lines+' lines';
 }
 function clean(){
   let lines=$('input').value.split('\n');
   if($('optTrim').checked) lines=lines.map(l=>l.replace(/\s+/g,' ').trim());
   if($('optEmpty').checked) lines=lines.filter(l=>l.length>0);
   if($('optDup').checked) lines=[...new Set(lines)];
-  if($('optSort').checked) lines.sort((a,b)=>a.localeCompare(b,'id'));
+  if($('optSort').checked) lines.sort((a,b)=>a.localeCompare(b,'en'));
   const out=lines.join('\n');
   $('output').value=out;
   updateStats(out);
@@ -66,11 +74,11 @@ function transform(mode){
 async function copyOut(){
   const t=$('output').value;
   if(!t) return;
-  try{await navigator.clipboard.writeText(t);alert('Hasil disalin.');}
-  catch(e){alert('Gagal menyalin otomatis, blok hasil lalu salin manual.');}
+  try{await navigator.clipboard.writeText(t);alert('Result copied.');}
+  catch(e){alert('Automatic copy failed — select the result and copy it manually.');}
 }
 function loadSample(){
-  $('input').value='  Halo   Dunia  \n\nHalo Dunia\napel\nMangga\napel\n  pisang  ';
+  $('input').value='  Hello   World  \n\nHello World\napple\nMango\napple\n  banana  ';
   clean();
 }
 function clearAll(){$('input').value='';$('output').value='';updateStats('');}

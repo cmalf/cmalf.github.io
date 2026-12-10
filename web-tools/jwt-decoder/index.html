@@ -1,0 +1,125 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>JWT Decoder</title>
+<meta name="description" content="Decode JWT headers and payloads, read expiry claims in plain language — locally, without verifying signatures.">
+<link rel="canonical" href="https://cmalf.github.io/web-tools/jwt-decoder/index.html">
+<meta property="og:title" content="JWT Decoder — Cmalf Dev">
+<meta property="og:description" content="Decode JWT headers and payloads, read expiry claims in plain language — locally, without verifying signatures.">
+<meta property="og:type" content="website">
+<link rel="icon" href="/icons/favicon-32x32.png" sizes="32x32" type="image/png">
+<link rel="apple-touch-icon" href="/icons/apple-touch-icon.png">
+
+<style>
+*{box-sizing:border-box}body{margin:0;font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;background:#0e1014;color:#e7e9ee}
+.wrap{max-width:980px;margin:0 auto;padding:24px 18px 40px}h1{font-size:22px;margin:0 0 6px}p{color:#9aa3b2;margin:0 0 18px;line-height:1.6}
+.bar{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:12px}button{background:#1d212b;color:#e7e9ee;border:1px solid rgba(255,255,255,.12);border-radius:10px;padding:9px 14px;font:inherit;font-size:14px;cursor:pointer}button:hover{background:#2a303e}button.primary{background:#0095f6;border-color:#0095f6}
+textarea{width:100%;min-height:110px;background:#171a21;border:1px solid rgba(255,255,255,.1);border-radius:14px;padding:16px;color:#e7e9ee;font:inherit;font-size:13px;line-height:1.6;outline:none;word-break:break-all}textarea:focus{border-color:#7dd3fc}
+.grid{display:grid;grid-template-columns:1fr 1fr;gap:14px;margin-top:14px}@media(max-width:720px){.grid{grid-template-columns:1fr}}
+.panel{background:#171a21;border:1px solid rgba(255,255,255,.1);border-radius:14px;padding:16px}.panel h2{font-size:14px;margin:0 0 10px;color:#9aa3b2;font-weight:600;letter-spacing:.04em}
+pre{margin:0;font-size:13px;line-height:1.65;white-space:pre-wrap;word-break:break-word}
+.k{color:#7dd3fc}.s{color:#a7f3d0}.n{color:#fbbf24}.b{color:#f0abfc}
+.claims{margin-top:14px}.claim{display:flex;flex-wrap:wrap;gap:8px;padding:8px 4px;border-bottom:1px solid rgba(255,255,255,.06);font-size:13px}.claim:last-child{border-bottom:none}
+.claim .name{color:#7dd3fc;min-width:52px}.claim .val{color:#e7e9ee}.claim .rel{color:#9aa3b2}
+.status{margin-top:10px;padding:12px 14px;border-radius:10px;background:#171a21;border:1px solid rgba(255,255,255,.1);font-size:14px;line-height:1.6}.ok{color:#a7f3d0}.err{color:#fca5a5}.warn{color:#fcd34d}
+.sig{font-size:13px;color:#9aa3b2;word-break:break-all}
+</style>
+</head>
+<body>
+<div class="wrap">
+<h1>🎫 JWT Decoder</h1>
+<p>Paste a JSON Web Token to inspect its header and payload. <strong>Decoding only</strong> — the signature is <strong>not</strong> verified, so never trust an unverified token. Everything runs locally; your token never leaves this page.</p>
+<div class="bar">
+<button class="primary" onclick="decode()">Decode</button>
+<button onclick="loadSample()">Load Demo Token</button>
+<button onclick="clearAll()">Clear</button>
+</div>
+<textarea id="input" placeholder="eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJzdWIiOiIxMjM0NTY3ODkwIn0.signature" spellcheck="false"></textarea>
+<div class="grid">
+<div class="panel"><h2>HEADER</h2><pre id="header">—</pre></div>
+<div class="panel"><h2>PAYLOAD</h2><pre id="payload">—</pre></div>
+</div>
+<div class="panel claims" id="claimsPanel" style="display:none"><h2>CLAIMS</h2><div id="claims"></div>
+<h2 style="margin-top:14px">SIGNATURE (NOT VERIFIED)</h2><div class="sig" id="sig">—</div></div>
+<div class="status" id="status">Ready. Paste a JWT above, or load the demo token.</div>
+</div>
+<script>
+const $=id=>document.getElementById(id);
+function b64urlDecode(seg){
+  let s=seg.replace(/-/g,'+').replace(/_/g,'/');
+  while(s.length%4)s+='=';
+  const bin=atob(s);
+  const bytes=Uint8Array.from(bin,c=>c.charCodeAt(0));
+  return new TextDecoder().decode(bytes);
+}
+function b64urlEncode(str){
+  const bytes=new TextEncoder().encode(str);
+  let bin='';bytes.forEach(b=>bin+=String.fromCharCode(b));
+  return btoa(bin).replace(/\+/g,'-').replace(/\//g,'_').replace(/=+$/,'');
+}
+function esc(s){return s.replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;');}
+function colorize(obj){
+  const json=JSON.stringify(obj,null,2);
+  return esc(json).replace(/("(\\u[0-9a-fA-F]{4}|\\[^u]|[^\\"])*")(\s*:)?|\b(true|false|null)\b|-?\d+(?:\.\d+)?(?:[eE][+-]?\d+)?/g,m=>{
+    if(m.startsWith('"'))return m.endsWith(':')||m.includes('":')?'<span class="k">'+m+'</span>':'<span class="s">'+m+'</span>';
+    if(/true|false|null/.test(m))return '<span class="b">'+m+'</span>';
+    return '<span class="n">'+m+'</span>';
+  });
+}
+function relTime(sec){
+  const diff=sec-Math.floor(Date.now()/1000);
+  const abs=Math.abs(diff);
+  const d=Math.floor(abs/86400),h=Math.floor(abs%86400/3600),m=Math.floor(abs%3600/60),s=abs%60;
+  const parts=[];if(d)parts.push(d+'d');if(h)parts.push(h+'h');if(m)parts.push(m+'m');if(!parts.length)parts.push(s+'s');
+  return diff>=0?'in '+parts.join(' '):parts.join(' ')+' ago';
+}
+function fmtDate(sec){return new Date(sec*1000).toLocaleString(undefined,{dateStyle:'medium',timeStyle:'medium'});}
+function decode(){
+  const raw=$('input').value.trim();
+  $('claimsPanel').style.display='none';
+  if(!raw){$('status').innerHTML='<span class="err">✗ The token field is empty.</span>';return;}
+  const parts=raw.split('.');
+  if(parts.length!==3){$('status').innerHTML='<span class="err">✗ Invalid JWT:</span> a JWT has 3 dot-separated segments (header.payload.signature); found '+parts.length+'.';$('header').textContent='—';$('payload').textContent='—';return;}
+  let header,payload;
+  try{header=JSON.parse(b64urlDecode(parts[0]));}
+  catch(e){$('status').innerHTML='<span class="err">✗ Invalid JWT:</span> the header segment is not valid base64url JSON.';return;}
+  try{payload=JSON.parse(b64urlDecode(parts[1]));}
+  catch(e){$('status').innerHTML='<span class="err">✗ Invalid JWT:</span> the payload segment is not valid base64url JSON.';return;}
+  $('header').innerHTML=colorize(header);
+  $('payload').innerHTML=colorize(payload);
+  const rows=[];
+  const add=(name,val,rel)=>rows.push('<div class="claim"><span class="name">'+esc(name)+'</span><span class="val">'+esc(String(val))+'</span>'+(rel?'<span class="rel">'+esc(rel)+'</span>':'')+'</div>');
+  if(header.alg)add('alg',header.alg);
+  if(header.typ)add('typ',header.typ);
+  if(header.kid)add('kid',header.kid);
+  const now=Math.floor(Date.now()/1000);
+  let expNote='';
+  if(typeof payload.exp==='number'){add('exp',fmtDate(payload.exp),payload.exp>now?'expires '+relTime(payload.exp):'EXPIRED '+relTime(payload.exp));expNote=payload.exp>now?'':' <span class="err">This token is EXPIRED.</span>';}
+  if(typeof payload.iat==='number')add('iat',fmtDate(payload.iat),'issued '+relTime(payload.iat));
+  if(typeof payload.nbf==='number')add('nbf',fmtDate(payload.nbf),payload.nbf>now?'not valid until '+relTime(payload.nbf):'valid since '+relTime(payload.nbf));
+  if(payload.iss)add('iss',payload.iss);
+  if(payload.sub)add('sub',payload.sub);
+  if(payload.aud)add('aud',Array.isArray(payload.aud)?payload.aud.join(', '):payload.aud);
+  if(payload.jti)add('jti',payload.jti);
+  $('claims').innerHTML=rows.join('')||'<div class="claim"><span class="rel">No standard claims found.</span></div>';
+  const sig=parts[2];
+  $('sig').textContent=sig.length>48?sig.slice(0,48)+'… ('+sig.length+' chars)':sig;
+  $('claimsPanel').style.display='block';
+  $('status').innerHTML='<span class="ok">✓ Token decoded.</span> Algorithm: '+(header.alg||'?')+'.'+expNote+' <span class="warn">Signature not verified — decoding proves nothing about authenticity.</span>';
+}
+function loadSample(){
+  const now=Math.floor(Date.now()/1000);
+  const header=b64urlEncode(JSON.stringify({alg:'HS256',typ:'JWT'}));
+  const payload=b64urlEncode(JSON.stringify({sub:'1234567890',name:'Demo User',admin:true,iat:now-3600,exp:now+86400*2+3600*4}));
+  const sig=b64urlEncode('demo-signature-not-a-real-hmac');
+  $('input').value=header+'.'+payload+'.'+sig;
+  decode();
+  $('status').innerHTML+=' <span class="warn">(Demo token with a fake signature segment.)</span>';
+}
+function clearAll(){$('input').value='';$('header').textContent='—';$('payload').textContent='—';$('claimsPanel').style.display='none';$('status').textContent='Ready.';}
+$('input').addEventListener('input',()=>{if($('input').value.trim().split('.').length===3)decode();});
+</script>
+</body>
+</html>

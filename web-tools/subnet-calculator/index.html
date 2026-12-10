@@ -1,0 +1,201 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Subnet Calculator</title>
+<meta name="description" content="Calculate IPv4 networks, hosts, and subnet splits, plus expand and compress IPv6 addresses.">
+<link rel="canonical" href="https://cmalf.github.io/web-tools/subnet-calculator/index.html">
+<meta property="og:title" content="Subnet Calculator — Cmalf Dev">
+<meta property="og:description" content="Calculate IPv4 networks, hosts, and subnet splits, plus expand and compress IPv6 addresses.">
+<meta property="og:type" content="website">
+<link rel="icon" href="/icons/favicon-32x32.png" sizes="32x32" type="image/png">
+<link rel="apple-touch-icon" href="/icons/apple-touch-icon.png">
+
+<style>
+*{box-sizing:border-box}body{margin:0;font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;background:#0e1014;color:#e7e9ee}
+.wrap{max-width:980px;margin:0 auto;padding:24px 18px 40px}h1{font-size:22px;margin:0 0 6px}p{color:#9aa3b2;margin:0 0 18px;line-height:1.6}
+.bar{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:12px;align-items:center}button,select{background:#1d212b;color:#e7e9ee;border:1px solid rgba(255,255,255,.12);border-radius:10px;padding:9px 14px;font:inherit;font-size:14px;cursor:pointer}button:hover{background:#2a303e}button.primary{background:#0095f6;border-color:#0095f6}button.active{background:#2a303e;border-color:#7dd3fc;color:#7dd3fc}
+input[type=text],input[type=number]{background:#171a21;border:1px solid rgba(255,255,255,.1);border-radius:10px;padding:10px 14px;color:#a5f3fc;font:inherit;font-size:15px;outline:none}input:focus{border-color:#7dd3fc}
+label{font-size:13px;color:#9aa3b2;display:flex;align-items:center;gap:6px}
+.panel{background:#171a21;border:1px solid rgba(255,255,255,.1);border-radius:14px;padding:16px;margin-top:14px}.panel h2{font-size:14px;margin:0 0 10px;color:#9aa3b2;font-weight:600;letter-spacing:.04em}
+.res{display:flex;align-items:center;gap:10px;padding:7px 4px;border-bottom:1px solid rgba(255,255,255,.06);font-size:14px}.res:last-child{border-bottom:none}
+.res .k{color:#9aa3b2;min-width:170px}.res .v{flex:1;color:#a5f3fc;word-break:break-all}.res button{padding:4px 9px;font-size:11px;border-radius:7px}
+.bin{font-size:14px;letter-spacing:.08em;word-break:break-all;line-height:1.9}.bn{color:#4ade80}.bh{color:#fbbf24}
+table{border-collapse:collapse;width:100%;font-size:12.5px}td,th{padding:6px 8px;border-bottom:1px solid rgba(255,255,255,.06);text-align:left}th{color:#9aa3b2}
+.status{margin-top:10px;padding:12px 14px;border-radius:10px;background:#171a21;border:1px solid rgba(255,255,255,.1);font-size:14px;line-height:1.6}.ok{color:#a7f3d0}.err{color:#fca5a5}
+.tabs{display:flex;gap:8px;margin-bottom:12px}
+</style>
+</head>
+<body>
+<div class="wrap">
+<h1>🌐 Subnet Calculator</h1>
+<p>Calculate IPv4 subnets, split networks, and expand or compress IPv6 addresses — all locally in your browser.</p>
+<div class="tabs">
+<button id="tabV4" class="active" onclick="setTab('v4')">IPv4</button>
+<button id="tabV6" onclick="setTab('v6')">IPv6</button>
+</div>
+<div id="paneV4">
+<div class="bar">
+<label>IP <input type="text" id="ip" value="192.168.1.10" size="16" spellcheck="false"></label>
+<label>/ <input type="number" id="cidr" value="24" min="0" max="32" style="width:64px"></label>
+<label>or netmask <input type="text" id="mask" placeholder="255.255.255.0" size="15" spellcheck="false"></label>
+<button class="primary" onclick="calc()">Calculate</button>
+</div>
+<div class="panel"><h2>RESULT</h2><div id="result">—</div>
+<h2 style="margin-top:14px">BINARY (NETWORK BITS / HOST BITS)</h2><div class="bin" id="binary">—</div></div>
+<div class="panel"><h2>SUBNET SPLITTER</h2>
+<div class="bar">
+<label>New prefix / <input type="number" id="newPrefix" value="26" min="0" max="32" style="width:64px"></label>
+<button onclick="split()">Split</button>
+</div>
+<div id="splitOut">Split the network above into smaller subnets…</div></div>
+</div>
+<div id="paneV6" style="display:none">
+<div class="bar">
+<label>IPv6 <input type="text" id="ip6" value="2001:db8::1" size="34" spellcheck="false"></label>
+<label>/ <input type="number" id="cidr6" value="64" min="0" max="128" style="width:64px"></label>
+<button class="primary" onclick="calc6()">Calculate</button>
+</div>
+<div class="panel"><h2>RESULT</h2><div id="result6">—</div></div>
+</div>
+<div class="status" id="status">Ready.</div>
+</div>
+<script>
+const $=id=>document.getElementById(id);
+function setTab(t){$('paneV4').style.display=t==='v4'?'block':'none';$('paneV6').style.display=t==='v6'?'block':'none';$('tabV4').classList.toggle('active',t==='v4');$('tabV6').classList.toggle('active',t==='v6');}
+function parseIPv4(s){
+  const p=s.trim().split('.');
+  if(p.length!==4)throw new Error('"'+s+'" is not a valid IPv4 address (needs 4 octets).');
+  let n=0;
+  for(const o of p){if(!/^\d+$/.test(o)||Number(o)>255)throw new Error('Octet "'+o+'" is invalid (0–255).');n=(n*256)+Number(o);}
+  return n>>>0;
+}
+function ipStr(n){return[(n>>>24)&255,(n>>>16)&255,(n>>>8)&255,n&255].join('.');}
+function maskOf(cidr){return cidr===0?0:(0xFFFFFFFF<<(32-cidr))>>>0;}
+function cidrOfMask(m){
+  let c=0,seenZero=false;
+  for(let i=31;i>=0;i--){if((m>>>i)&1){if(seenZero)throw new Error('Netmask is not contiguous.');c++;}else seenZero=true;}
+  return c;
+}
+function ipType(n){
+  const a=(n>>>24)&255,b=(n>>>16)&255;
+  if(a===127)return'Loopback (127.0.0.0/8)';
+  if(a===10)return'Private (10.0.0.0/8)';
+  if(a===172&&b>=16&&b<=31)return'Private (172.16.0.0/12)';
+  if(a===192&&b===168)return'Private (192.168.0.0/16)';
+  if(a===169&&b===254)return'Link-local (169.254.0.0/16)';
+  if(a>=224&&a<=239)return'Multicast (224.0.0.0/4)';
+  if(a===0)return'"This network" (0.0.0.0/8)';
+  return'Public';
+}
+function ipClass(n){const a=(n>>>24)&255;return a<128?'A':a<192?'B':a<224?'C':a<240?'D (multicast)':'E (reserved)';}
+function row(k,v){return'<div class="res"><span class="k">'+k+'</span><span class="v">'+v+'</span><button onclick="copyVal(this)">Copy</button></div>';}
+async function copyVal(btn){const v=btn.parentElement.querySelector('.v').textContent;try{await navigator.clipboard.writeText(v);$('status').textContent='Copied: '+v;}catch(e){$('status').innerHTML='<span class="err">Copy failed.</span>';}}
+let lastNet=null,lastCidr=null;
+function calc(){
+  try{
+    const ip=parseIPv4($('ip').value);
+    let cidr;
+    const maskTxt=$('mask').value.trim();
+    if(maskTxt){cidr=cidrOfMask(parseIPv4(maskTxt));$('cidr').value=cidr;}
+    else{cidr=parseInt($('cidr').value,10);if(!(cidr>=0&&cidr<=32))throw new Error('CIDR prefix must be 0–32.');}
+    const mask=maskOf(cidr),wild=(~mask)>>>0;
+    const net=(ip&mask)>>>0,bcast=(net|wild)>>>0;
+    const total=Math.pow(2,32-cidr);
+    const hosts=cidr>=31?total:total-2;
+    const first=cidr>=31?net:(net+1)>>>0,last=cidr>=31?bcast:(bcast-1)>>>0;
+    lastNet=net;lastCidr=cidr;
+    $('result').innerHTML=
+      row('IP address',ipStr(ip)+' /'+cidr)+
+      row('Network address',ipStr(net))+
+      row('Broadcast address',ipStr(bcast))+
+      row('First host',ipStr(first))+
+      row('Last host',ipStr(last))+
+      row('Usable hosts',hosts.toLocaleString()+' (total '+total.toLocaleString()+')')+
+      row('Netmask',ipStr(mask))+
+      row('Wildcard mask',ipStr(wild))+
+      row('IP class / type','Class '+ipClass(ip)+' · '+ipType(ip));
+    const bits=ip.toString(2).padStart(32,'0');
+    const groups=[0,1,2,3].map(g=>bits.slice(g*8,g*8+8));
+    let html='',pos=0;
+    groups.forEach((g,gi)=>{
+      for(const ch of g){html+='<span class="'+(pos<cidr?'bn':'bh')+'">'+ch+'</span>';pos++;}
+      if(gi<3)html+='.';
+    });
+    $('binary').innerHTML=html+'<br><span style="color:#9aa3b2;font-size:12px">'+cidr+' network bits · '+(32-cidr)+' host bits</span>';
+    $('status').innerHTML='<span class="ok">✓ Calculated</span> '+ipStr(net)+'/'+cidr+'.';
+  }catch(e){$('status').innerHTML='<span class="err">✗ '+e.message+'</span>';}
+}
+function split(){
+  try{
+    if(lastNet===null)calc();
+    const np=parseInt($('newPrefix').value,10);
+    if(!(np>lastCidr&&np<=32))throw new Error('New prefix must be greater than /'+lastCidr+' and at most /32.');
+    const count=Math.pow(2,np-lastCidr),size=Math.pow(2,32-np);
+    const shown=Math.min(count,64);
+    let html='<p style="margin:0 0 10px">'+ipStr(lastNet)+'/'+lastCidr+' → <b>'+count.toLocaleString()+'</b> subnets of /'+np+' ('+(np>=31?size:size-2)+' usable hosts each)'+(count>64?' — showing first 64':'')+'</p>';
+    html+='<table><tr><th>#</th><th>Network</th><th>First host</th><th>Last host</th><th>Broadcast</th></tr>';
+    for(let i=0;i<shown;i++){
+      const net=(lastNet+i*size)>>>0,bcast=(net+size-1)>>>0;
+      const first=np>=31?net:(net+1)>>>0,last=np>=31?bcast:(bcast-1)>>>0;
+      html+='<tr><td>'+(i+1)+'</td><td>'+ipStr(net)+'/'+np+'</td><td>'+ipStr(first)+'</td><td>'+ipStr(last)+'</td><td>'+ipStr(bcast)+'</td></tr>';
+    }
+    html+='</table>';
+    $('splitOut').innerHTML=html;
+    $('status').innerHTML='<span class="ok">✓ Split into '+count.toLocaleString()+' subnets.</span>';
+  }catch(e){$('status').innerHTML='<span class="err">✗ '+e.message+'</span>';}
+}
+function parseIPv6(s){
+  s=s.trim().toLowerCase();
+  if(!s)throw new Error('Enter an IPv6 address.');
+  const dc=s.split('::');
+  if(dc.length>2)throw new Error('Only one "::" is allowed.');
+  const parsePart=p=>p===''?[]:p.split(':').map(g=>{if(!/^[0-9a-f]{1,4}$/.test(g))throw new Error('Group "'+g+'" is not valid hex (1–4 digits).');return parseInt(g,16);});
+  let groups;
+  if(dc.length===2){
+    const l=parsePart(dc[0]),r=parsePart(dc[1]);
+    if(l.length+r.length>7)throw new Error('Too many groups around "::".');
+    groups=[...l,...Array(8-l.length-r.length).fill(0),...r];
+  }else{
+    groups=parsePart(s);
+    if(groups.length!==8)throw new Error('Without "::", an IPv6 address needs exactly 8 groups; found '+groups.length+'.');
+  }
+  return groups;
+}
+function compress6(g){
+  let best=-1,bestLen=0,cur=-1,curLen=0;
+  g.forEach((v,i)=>{if(v===0){if(cur<0){cur=i;curLen=1;}else curLen++;if(curLen>bestLen){best=cur;bestLen=curLen;}}else{cur=-1;curLen=0;}});
+  const hex=g.map(v=>v.toString(16));
+  if(bestLen<2)return hex.join(':');
+  return hex.slice(0,best).join(':')+'::'+hex.slice(best+bestLen).join(':');
+}
+function calc6(){
+  try{
+    const g=parseIPv6($('ip6').value);
+    const cidr=parseInt($('cidr6').value,10);
+    if(!(cidr>=0&&cidr<=128))throw new Error('IPv6 prefix must be 0–128.');
+    const expanded=g.map(v=>v.toString(16).padStart(4,'0')).join(':');
+    const compressed=compress6(g);
+    const netG=g.map((v,i)=>{const bitsLeft=cidr-i*16;if(bitsLeft>=16)return v;if(bitsLeft<=0)return 0;return v&((0xFFFF<<(16-bitsLeft))&0xFFFF);});
+    const total=BigInt(2)**BigInt(128-cidr);
+    let type='Global unicast';
+    if(g.every(v=>v===0))type='Unspecified (::)';
+    else if(g.slice(0,7).every(v=>v===0)&&g[7]===1)type='Loopback (::1)';
+    else if((g[0]&0xFFC0)===0xFE80)type='Link-local (fe80::/10)';
+    else if((g[0]&0xFE00)===0xFC00)type='Unique local (fc00::/7)';
+    else if((g[0]&0xFF00)===0xFF00)type='Multicast (ff00::/8)';
+    else if(g[0]===0x2001&&g[1]===0x0DB8)type='Documentation (2001:db8::/32)';
+    $('result6').innerHTML=
+      row('Compressed',compressed)+
+      row('Expanded',expanded)+
+      row('Network',compress6(netG)+' /'+cidr)+
+      row('Addresses in prefix',total.toLocaleString())+
+      row('Type',type);
+    $('status').innerHTML='<span class="ok">✓ Calculated</span> '+compressed+'/'+cidr+'.';
+  }catch(e){$('status').innerHTML='<span class="err">✗ '+e.message+'</span>';}
+}
+calc();calc6();
+</script>
+</body>
+</html>

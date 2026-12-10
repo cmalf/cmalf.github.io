@@ -1,9 +1,17 @@
 <!DOCTYPE html>
-<html lang="id">
+<html lang="en">
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>CSV ⇄ JSON Converter</title>
+<meta name="description" content="Convert CSV to JSON and back, complete with a table preview and downloadable results.">
+<link rel="canonical" href="https://cmalf.github.io/web-tools/csv-json-converter/index.html">
+<meta property="og:title" content="CSV ⇄ JSON Converter — Cmalf Dev">
+<meta property="og:description" content="Convert CSV to JSON and back, complete with a table preview and downloadable results.">
+<meta property="og:type" content="website">
+<link rel="icon" href="/icons/favicon-32x32.png" sizes="32x32" type="image/png">
+<link rel="apple-touch-icon" href="/icons/apple-touch-icon.png">
+
 <style>
 *{box-sizing:border-box}body{margin:0;font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,sans-serif;background:#0e1014;color:#e7e9ee}
 .wrap{max-width:1000px;margin:0 auto;padding:24px 18px 40px}h1{font-size:22px;margin:0 0 6px}p{color:#9aa3b2;line-height:1.6}
@@ -17,19 +25,19 @@ table{width:100%;border-collapse:collapse;font-size:14px;margin-top:14px}th,td{b
 <body>
 <div class="wrap">
 <h1>🔄 CSV ⇄ JSON Converter</h1>
-<p>Ubah CSV jadi JSON dan sebaliknya, lengkap dengan preview tabel. Diproses lokal, tanpa upload.</p>
+<p>Convert CSV to JSON and back, complete with a table preview. Processed locally, no uploads.</p>
 <div class="bar">
 <button class="primary" onclick="csvToJson()">CSV → JSON</button>
 <button onclick="jsonToCsv()">JSON → CSV</button>
-<button onclick="copyOut()">Salin Hasil</button>
-<button onclick="downloadOut()">Download Hasil</button>
-<button onclick="loadSample()">Contoh</button>
-<button onclick="clearAll()">Hapus</button>
-<label>Delimiter <select id="delim"><option value=",">Koma (,)</option><option value=";">Titik koma (;)</option><option value="	">Tab</option></select></label>
+<button onclick="copyOut()">Copy Result</button>
+<button onclick="downloadOut()">Download Result</button>
+<button onclick="loadSample()">Sample</button>
+<button onclick="clearAll()">Clear</button>
+<label>Delimiter <select id="delim"><option value=",">Comma (,)</option><option value=";">Semicolon (;)</option><option value="	">Tab</option></select></label>
 </div>
 <div class="grid">
-<textarea id="input" placeholder="Tempel CSV atau JSON di sini…" spellcheck="false"></textarea>
-<textarea id="output" placeholder="Hasil muncul di sini…" readonly spellcheck="false"></textarea>
+<textarea id="input" placeholder="Paste CSV or JSON here…" spellcheck="false"></textarea>
+<textarea id="output" placeholder="The result appears here…" readonly spellcheck="false"></textarea>
 </div>
 <div id="status" style="margin-top:10px"></div>
 <div id="tableWrap" style="overflow:auto"></div>
@@ -54,11 +62,11 @@ function parseCsv(text,delim){
 function csvToJson(){
   try{
     const rows=parseCsv($('input').value,$('delim').value);
-    if(rows.length<2) throw new Error('CSV butuh minimal 1 baris header dan 1 baris data.');
+    if(rows.length<2) throw new Error('CSV needs at least 1 header row and 1 data row.');
     const headers=rows[0];
     const data=rows.slice(1).map(r=>{const o={};headers.forEach((h,i)=>o[h]=r[i]??'');return o;});
     $('output').value=JSON.stringify(data,null,2);
-    $('status').innerHTML='<span class="ok">✓ '+data.length+' baris diubah jadi JSON.</span>';
+    $('status').innerHTML='<span class="ok">✓ '+data.length+' rows converted to JSON.</span>';
     renderTable(headers,data);
   }catch(e){$('status').innerHTML='<span class="err">✗ '+e.message+'</span>';}
 }
@@ -69,28 +77,28 @@ function jsonToCsv(){
   try{
     const data=JSON.parse($('input').value);
     const arr=Array.isArray(data)?data:[data];
-    if(!arr.length||typeof arr[0]!=='object') throw new Error('JSON harus berupa array of object.');
+    if(!arr.length||typeof arr[0]!=='object') throw new Error('JSON must be an array of objects.');
     const headers=[...new Set(arr.flatMap(o=>Object.keys(o)))];
     const delim=$('delim').value;
     const esc=v=>{const s=String(v??'');return s.includes(delim)||s.includes('"')||s.includes('\n')?'"'+s.replace(/"/g,'""')+'"':s;};
     const csv=[headers.join(delim),...arr.map(r=>headers.map(h=>esc(r[h])).join(delim))].join('\n');
     $('output').value=csv;
-    $('status').innerHTML='<span class="ok">✓ '+arr.length+' baris diubah jadi CSV.</span>';
+    $('status').innerHTML='<span class="ok">✓ '+arr.length+' rows converted to CSV.</span>';
     renderTable(headers,arr);
   }catch(e){$('status').innerHTML='<span class="err">✗ '+e.message+'</span>';}
 }
 async function copyOut(){
   if(!$('output').value) return;
-  try{await navigator.clipboard.writeText($('output').value);alert('Hasil disalin.');}catch(e){alert('Gagal menyalin otomatis.');}
+  try{await navigator.clipboard.writeText($('output').value);alert('Result copied.');}catch(e){alert('Automatic copy failed.');}
 }
 function downloadOut(){
   if(!$('output').value) return;
   const isJson=$('output').value.trim().startsWith('[')||$('output').value.trim().startsWith('{');
   const blob=new Blob([$('output').value],{type:isJson?'application/json':'text/csv'});
-  const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=isJson?'hasil.json':'hasil.csv';a.click();
+  const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=isJson?'result.json':'result.csv';a.click();
 }
 function loadSample(){
-  $('input').value='nama,tools,harga\nJSON Formatter,json,0\nRegex Tester,regex,0\nImage Resizer,gambar,0';
+  $('input').value='name,tool,price\nJSON Formatter,json,0\nRegex Tester,regex,0\nImage Resizer,image,0';
   csvToJson();
 }
 function clearAll(){$('input').value='';$('output').value='';$('tableWrap').innerHTML='';$('status').textContent='';}

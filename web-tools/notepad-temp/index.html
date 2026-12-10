@@ -1,9 +1,17 @@
 <!DOCTYPE html>
-<html lang="id">
+<html lang="en">
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Notepad Offline</title>
+<meta name="description" content="A single-file notepad for writing and pasting text, auto-saved in your browser with no internet needed.">
+<link rel="canonical" href="https://cmalf.github.io/web-tools/notepad-temp/index.html">
+<meta property="og:title" content="Notepad Offline — Cmalf Dev">
+<meta property="og:description" content="A single-file notepad for writing and pasting text, auto-saved in your browser with no internet needed.">
+<meta property="og:type" content="website">
+<link rel="icon" href="/icons/favicon-32x32.png" sizes="32x32" type="image/png">
+<link rel="apple-touch-icon" href="/icons/apple-touch-icon.png">
+
     <style>
         :root {
             --bg: #0e1014;
@@ -228,20 +236,20 @@
                 <h1>Notepad <span>— offline</span></h1>
             </div>
             <div class="tools">
-                <span class="badge">● <b>Tersimpan otomatis</b> di perangkat ini</span>
-                <button class="btn" id="copyBtn" type="button">Salin</button>
-                <button class="btn btn-danger" id="clearBtn" type="button">Hapus</button>
+                <span class="badge">● <b>Auto-saved</b> on this device</span>
+                <button class="btn" id="copyBtn" type="button">Copy</button>
+                <button class="btn btn-danger" id="clearBtn" type="button">Delete</button>
             </div>
         </header>
 
         <section class="editor">
             <div class="editor-top" aria-hidden="true"></div>
-            <textarea id="notepad" placeholder="Paste teks di sini...&#10;&#10;Tenang, semua yang kamu ketik langsung tersimpan otomatis di browser ini, tanpa internet."></textarea>
+            <textarea id="notepad" placeholder="Paste text here...&#10;&#10;Relax — everything you type is saved automatically in this browser, no internet needed."></textarea>
         </section>
 
         <footer class="footer">
-            <span id="stats">0 karakter · 0 kata</span>
-            <span id="saved">Tersimpan</span>
+            <span id="stats">0 characters · 0 words</span>
+            <span id="saved">Saved</span>
         </footer>
     </main>
 
@@ -258,21 +266,21 @@
         function updateStats() {
             const text = notepad.value;
             const words = text.trim() ? text.trim().split(/\s+/).length : 0;
-            stats.textContent = text.length.toLocaleString('id-ID') + ' karakter · ' + words.toLocaleString('id-ID') + ' kata';
+            stats.textContent = text.length.toLocaleString('en-US') + ' characters · ' + words.toLocaleString('en-US') + ' words';
         }
 
-        // Memuat teks yang tersimpan sebelumnya
+        // Load previously saved text
         notepad.value = localStorage.getItem('offlineText') || '';
         updateStats();
 
-        // Menyimpan teks secara otomatis saat ada perubahan
+        // Save text automatically on every change
         notepad.addEventListener('input', () => {
-            saved.textContent = 'Menyimpan...';
+            saved.textContent = 'Saving...';
             saved.classList.add('saving');
             clearTimeout(saveTimer);
             saveTimer = setTimeout(() => {
                 localStorage.setItem('offlineText', notepad.value);
-                saved.textContent = 'Tersimpan';
+                saved.textContent = 'Saved';
                 saved.classList.remove('saving');
             }, 300);
             updateStats();
@@ -280,30 +288,30 @@
 
         clearBtn.addEventListener('click', () => {
             if (!notepad.value) {
-                clearBtn.textContent = 'Sudah kosong';
-                setTimeout(() => clearBtn.textContent = 'Hapus', 1500);
+                clearBtn.textContent = 'Already empty';
+                setTimeout(() => clearBtn.textContent = 'Delete', 1500);
                 return;
             }
-            // Klik pertama = konfirmasi, biar nggak kepencet nggak sengaja.
+            // First click = confirmation, so it cannot be tapped by accident.
             if (!clearArmed) {
                 clearArmed = true;
-                clearBtn.textContent = 'Yakin hapus?';
+                clearBtn.textContent = 'Sure? Delete?';
                 clearBtn.classList.add('confirming');
                 clearTimer = setTimeout(() => {
                     clearArmed = false;
-                    clearBtn.textContent = 'Hapus';
+                    clearBtn.textContent = 'Delete';
                     clearBtn.classList.remove('confirming');
                 }, 3000);
                 return;
             }
             clearTimeout(clearTimer);
             clearArmed = false;
-            clearBtn.textContent = 'Hapus';
+            clearBtn.textContent = 'Delete';
             clearBtn.classList.remove('confirming');
             notepad.value = '';
             localStorage.removeItem('offlineText');
             updateStats();
-            saved.textContent = 'Dikosongkan';
+            saved.textContent = 'Cleared';
             saved.classList.remove('saving');
             notepad.focus();
         });
@@ -311,13 +319,13 @@
         copyBtn.addEventListener('click', async () => {
             try {
                 await navigator.clipboard.writeText(notepad.value);
-                copyBtn.textContent = 'Tersalin ✓';
+                copyBtn.textContent = 'Copied ✓';
             } catch (e) {
                 notepad.select();
                 document.execCommand('copy');
-                copyBtn.textContent = 'Tersalin ✓';
+                copyBtn.textContent = 'Copied ✓';
             }
-            setTimeout(() => copyBtn.textContent = 'Salin', 1500);
+            setTimeout(() => copyBtn.textContent = 'Copy', 1500);
         });
     </script>
 </body>

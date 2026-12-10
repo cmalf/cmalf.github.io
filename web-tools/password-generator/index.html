@@ -1,9 +1,17 @@
 <!DOCTYPE html>
-<html lang="id">
+<html lang="en">
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>Password Generator Offline</title>
+<meta name="description" content="Generate strong passwords entirely on your device, never sent to any server.">
+<link rel="canonical" href="https://cmalf.github.io/web-tools/password-generator/index.html">
+<meta property="og:title" content="Password Generator Offline — Cmalf Dev">
+<meta property="og:description" content="Generate strong passwords entirely on your device, never sent to any server.">
+<meta property="og:type" content="website">
+<link rel="icon" href="/icons/favicon-32x32.png" sizes="32x32" type="image/png">
+<link rel="apple-touch-icon" href="/icons/apple-touch-icon.png">
+
 <style>
 *{box-sizing:border-box}body{margin:0;font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,sans-serif;background:#fafafa;color:#111}
 .wrap{max-width:720px;margin:0 auto;padding:24px 18px 40px}h1{font-size:22px;margin:0 0 6px}p{color:#666;line-height:1.6}
@@ -19,22 +27,22 @@ input[type=range]{flex:1}input[type=checkbox]{width:18px;height:18px}
 <body>
 <div class="wrap">
 <h1>🔐 Password Generator</h1>
-<p>Dibuat sepenuhnya di perangkatmu pakai <code>crypto.getRandomValues</code> — tidak ada password yang dikirim ke server manapun.</p>
+<p>Generated entirely on your device with <code>crypto.getRandomValues</code> — no password is ever sent to any server.</p>
 <div class="card">
-<div class="pw" id="pw">Klik Generate dulu…</div>
+<div class="pw" id="pw">Click Generate first…</div>
 <div class="bar"><i id="strengthBar" style="width:0%"></i></div>
 <div id="strengthText" style="margin-top:8px;font-weight:600">—</div>
 <div style="margin-top:16px">
 <button onclick="generate()">Generate</button>
-<button class="secondary" onclick="copyPw()">Salin</button>
+<button class="secondary" onclick="copyPw()">Copy</button>
 </div>
-<div class="row"><span>Panjang: <b id="lenLabel">16</b> karakter</span><input type="range" id="len" min="8" max="64" value="16" oninput="$('lenLabel').textContent=this.value;generate()"></div>
-<div class="row"><span>Huruf besar (A–Z)</span><input type="checkbox" id="upper" checked onchange="generate()"></div>
-<div class="row"><span>Huruf kecil (a–z)</span><input type="checkbox" id="lower" checked onchange="generate()"></div>
-<div class="row"><span>Angka (0–9)</span><input type="checkbox" id="digits" checked onchange="generate()"></div>
-<div class="row"><span>Simbol (!@#$…)</span><input type="checkbox" id="symbols" checked onchange="generate()"></div>
-<div class="row"><span>Hindari karakter mirip (l, 1, I, O, 0)</span><input type="checkbox" id="noSimilar" onchange="generate()"></div>
-<p class="note">Tips: pakai minimal 16 karakter untuk akun penting, simpan di password manager, dan jangan pakai ulang password yang sama di banyak situs.</p>
+<div class="row"><span>Length: <b id="lenLabel">16</b> characters</span><input type="range" id="len" min="8" max="64" value="16" oninput="$('lenLabel').textContent=this.value;generate()"></div>
+<div class="row"><span>Uppercase (A–Z)</span><input type="checkbox" id="upper" checked onchange="generate()"></div>
+<div class="row"><span>Lowercase (a–z)</span><input type="checkbox" id="lower" checked onchange="generate()"></div>
+<div class="row"><span>Digits (0–9)</span><input type="checkbox" id="digits" checked onchange="generate()"></div>
+<div class="row"><span>Symbols (!@#$…)</span><input type="checkbox" id="symbols" checked onchange="generate()"></div>
+<div class="row"><span>Avoid look-alike characters (l, 1, I, O, 0)</span><input type="checkbox" id="noSimilar" onchange="generate()"></div>
+<p class="note">Tips: use at least 16 characters for important accounts, store them in a password manager, and never reuse the same password across sites.</p>
 </div>
 </div>
 <script>
@@ -50,13 +58,13 @@ function generate(){
   if($('upper').checked) sets.push('ABCDEFGHIJKLMNOPQRSTUVWXYZ');
   if($('digits').checked) sets.push('0123456789');
   if($('symbols').checked) sets.push('!@#$%^&*()-_=+[]{};:,.<>?');
-  if(!sets.length){$('pw').textContent='Pilih minimal satu jenis karakter.';return;}
+  if(!sets.length){$('pw').textContent='Pick at least one character type.';return;}
   let pool=sets.join('');
   if($('noSimilar').checked) pool=pool.replace(/[l1IO0]/g,'');
   const len=Number($('len').value);
   const rnd=secureRandom(len);
   let out='';
-  // Pastikan tiap jenis yang dipilih muncul minimal sekali
+  // Make sure each selected type appears at least once
   sets.forEach(s=>{
     const clean=$('noSimilar').checked?s.replace(/[l1IO0]/g,''):s;
     if(clean) out+=clean[rnd[out.length%len]%clean.length];
@@ -64,18 +72,18 @@ function generate(){
   for(let i=out.length;i<len;i++) out+=pool[rnd[i]%pool.length];
   out=out.split('').sort(()=>Math.random()-0.5).join('');
   $('pw').textContent=out;
-  // Estimasi kekuatan kasar dari panjang + variasi karakter
+  // Rough strength estimate from length + character variety
   const entropy=Math.log2(pool.length)*len;
   const pct=Math.min(100,Math.round(entropy/1.2));
   $('strengthBar').style.width=pct+'%';
   $('strengthBar').style.background=entropy<50?'#ef4444':entropy<80?'#f59e0b':'#22c55e';
-  $('strengthText').textContent=(entropy<50?'Lemah':entropy<80?'Cukup kuat':'Sangat kuat')+' · estimasi entropi ±'+Math.round(entropy)+' bit';
+  $('strengthText').textContent=(entropy<50?'Weak':entropy<80?'Fairly strong':'Very strong')+' · estimated entropy ±'+Math.round(entropy)+' bit';
 }
 async function copyPw(){
   const t=$('pw').textContent;
-  if(!t||t.includes('Klik')) return;
-  try{await navigator.clipboard.writeText(t);alert('Password disalin.');}
-  catch(e){alert('Gagal menyalin otomatis, blok teksnya lalu salin manual.');}
+  if(!t||t.includes('Click')) return;
+  try{await navigator.clipboard.writeText(t);alert('Password copied.');}
+  catch(e){alert('Automatic copy failed — select the text and copy it manually.');}
 }
 generate();
 </script>

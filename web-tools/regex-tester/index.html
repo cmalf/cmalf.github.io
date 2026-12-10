@@ -1,9 +1,17 @@
 <!DOCTYPE html>
-<html lang="id">
+<html lang="en">
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>Regex Tester</title>
+<meta name="description" content="Test JavaScript regex patterns live with match highlighting and group details.">
+<link rel="canonical" href="https://cmalf.github.io/web-tools/regex-tester/index.html">
+<meta property="og:title" content="Regex Tester — Cmalf Dev">
+<meta property="og:description" content="Test JavaScript regex patterns live with match highlighting and group details.">
+<meta property="og:type" content="website">
+<link rel="icon" href="/icons/favicon-32x32.png" sizes="32x32" type="image/png">
+<link rel="apple-touch-icon" href="/icons/apple-touch-icon.png">
+
 <style>
 *{box-sizing:border-box}body{margin:0;font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,sans-serif;background:#fafafa;color:#111}
 .wrap{max-width:900px;margin:0 auto;padding:24px 18px 40px}h1{font-size:22px;margin:0 0 6px}p{color:#666;margin:0 0 18px;line-height:1.6}
@@ -20,33 +28,33 @@ table{width:100%;border-collapse:collapse;font-size:14px}td,th{text-align:left;p
 <body>
 <div class="wrap">
 <h1>Regex Tester</h1>
-<p>Uji pola regex JavaScript secara live. Cocok buat validasi email, username, URL, sampai parsing teks.</p>
+<p>Test JavaScript regex patterns live. Great for validating emails, usernames, and URLs, all the way to parsing text.</p>
 <div class="card">
-<div class="pattern"><input id="pattern" value="\b[\w.-]+@[\w.-]+\.\w{2,}\b" placeholder="Tulis pola regex, mis. ^[a-z0-9_]{3,16}$" spellcheck="false"><button onclick="runTest()">Uji</button></div>
+<div class="pattern"><input id="pattern" value="\b[\w.-]+@[\w.-]+\.\w{2,}\b" placeholder="Write a regex pattern, e.g. ^[a-z0-9_]{3,16}$" spellcheck="false"><button onclick="runTest()">Test</button></div>
 <div class="flags">
 <label><input type="checkbox" id="flagG" checked> g — global</label>
-<label><input type="checkbox" id="flagI"> i — tanpa peduli huruf besar/kecil</label>
+<label><input type="checkbox" id="flagI"> i — case-insensitive</label>
 <label><input type="checkbox" id="flagM"> m — multiline</label>
 <label><input type="checkbox" id="flagS"> s — dotall</label>
 </div>
 <p id="error" class="err"></p>
 </div>
 <div class="card">
-<label><b>Teks uji</b></label>
-<textarea id="text" oninput="runTest()" spellcheck="false">Hubungi kami di halo@cmalf.dev atau support@example.com.
-Username: cmalf_123 dan user-99.
-Tanggal: 2026-11-01, harga Rp150000.</textarea>
+<label><b>Test text</b></label>
+<textarea id="text" oninput="runTest()" spellcheck="false">Contact us at halo@cmalf.dev or support@example.com.
+Username: cmalf_123 and user-99.
+Date: 2026-11-01, price $150.</textarea>
 </div>
 <div class="card">
-<div id="summary"><b>0 kecocokan</b></div>
+<div id="summary"><b>0 matches</b></div>
 <div class="result" id="highlight"></div>
-<h3>Detail kecocokan</h3>
-<div id="details">Belum ada hasil.</div>
-<h3>Cheat sheet cepat</h3>
+<h2 style="font-size:1.17em">Match details</h2>
+<div id="details">No results yet.</div>
+<h2 style="font-size:1.17em">Quick cheat sheet</h2>
 <table>
-<tr><td><code>\d</code></td><td>Digit 0–9</td><td><code>^ … $</code></td><td>Awal / akhir teks</td></tr>
-<tr><td><code>\w</code></td><td>Huruf, digit, _</td><td><code>+ * ? {n,m}</code></td><td>Pengulangan</td></tr>
-<tr><td><code>\s</code></td><td>Spasi / tab / baris baru</td><td><code>( ) [ ] |</code></td><td>Grup / pilihan</td></tr>
+<tr><td><code>\d</code></td><td>Digit 0–9</td><td><code>^ … $</code></td><td>Start / end of text</td></tr>
+<tr><td><code>\w</code></td><td>Letters, digits, _</td><td><code>+ * ? {n,m}</code></td><td>Repetition</td></tr>
+<tr><td><code>\s</code></td><td>Space / tab / newline</td><td><code>( ) [ ] |</code></td><td>Group / alternation</td></tr>
 </table>
 </div>
 </div>
@@ -67,16 +75,16 @@ function runTest(){
     const re=getRegex();
     $('error').textContent='';
     const matches=[...text.matchAll(new RegExp(re.source,re.flags.includes('g')?re.flags:re.flags+'g'))];
-    $('summary').innerHTML='<b>'+matches.length+' kecocokan</b> ditemukan.';
-    if(!matches.length){$('highlight').textContent=text;$('details').textContent='Tidak ada yang cocok dengan pola ini.';return;}
+    $('summary').innerHTML='<b>'+matches.length+' matches</b> found.';
+    if(!matches.length){$('highlight').textContent=text;$('details').textContent='Nothing matches this pattern.';return;}
     let html='',last=0;
     matches.forEach(m=>{html+=esc(text.slice(last,m.index))+'<mark>'+esc(m[0])+'</mark>';last=m.index+m[0].length;});
     html+=esc(text.slice(last));
     $('highlight').innerHTML=html;
-    $('details').innerHTML=matches.map((m,i)=>'<div><b>#'+(i+1)+'</b> <code>'+esc(m[0])+'</code> <span style="color:#666">di posisi '+m.index+(m.length>1?' · grup: '+m.slice(1).map(g=>esc(g??'')).join(', '):'')+'</span></div>').join('');
+    $('details').innerHTML=matches.map((m,i)=>'<div><b>#'+(i+1)+'</b> <code>'+esc(m[0])+'</code> <span style="color:#666">at position '+m.index+(m.length>1?' · groups: '+m.slice(1).map(g=>esc(g??'')).join(', '):'')+'</span></div>').join('');
   }catch(e){
-    $('error').textContent='Regex tidak valid: '+e.message;
-    $('summary').textContent='Perbaiki pola regex dulu.';
+    $('error').textContent='Invalid regex: '+e.message;
+    $('summary').textContent='Fix the regex pattern first.';
     $('highlight').textContent=text;
   }
 }

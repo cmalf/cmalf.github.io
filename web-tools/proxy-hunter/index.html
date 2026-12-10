@@ -4,12 +4,20 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
     <title>ProxyHunter Core | Ultimate</title>
+<meta name="description" content="Advanced proxy, VPN & Tor node scanner with real-time validation">
+<link rel="canonical" href="https://cmalf.github.io/web-tools/proxy-hunter/index.html">
+<meta property="og:title" content="Proxy Hunter — Cmalf Dev">
+<meta property="og:description" content="Advanced proxy, VPN & Tor node scanner with real-time validation">
+<meta property="og:type" content="website">
+<link rel="icon" href="/icons/favicon-32x32.png" sizes="32x32" type="image/png">
+<link rel="apple-touch-icon" href="/icons/apple-touch-icon.png">
+
     <!-- Fonts -->
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@300;400;500;700&family=Inter:wght@400;600&display=swap" rel="stylesheet">
     <!-- Tailwind -->
-    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="./tailwind.js"></script>
     <script>
         tailwind.config = {
             theme: {
@@ -183,7 +191,7 @@
     <!-- Header -->
     <header class="h-14 border-b border-border bg-panel flex items-center justify-between px-4 relative z-[1001]" style="position: sticky; top: 0;">
         <div class="flex items-center gap-3">
-            <button onclick="toggleSidebar()" class="mobile-header-btn p-2 -ml-2 text-zinc-400 hover:text-accent transition">
+            <button aria-label="Toggle sidebar" onclick="toggleSidebar()" class="mobile-header-btn p-2 -ml-2 text-zinc-400 hover:text-accent transition">
                 <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                     <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 6h16M4 12h16M4 18h16"></path>
                 </svg>

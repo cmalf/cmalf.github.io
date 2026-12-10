@@ -1,9 +1,17 @@
 <!DOCTYPE html>
-<html lang="id">
+<html lang="en">
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>Timestamp &amp; Cron Converter</title>
+<meta name="description" content="Convert Unix timestamps to WIB (UTC+7) dates and back, plus explain cron in plain language.">
+<link rel="canonical" href="https://cmalf.github.io/web-tools/timestamp-converter/index.html">
+<meta property="og:title" content="Timestamp & Cron Converter — Cmalf Dev">
+<meta property="og:description" content="Convert Unix timestamps to WIB (UTC+7) dates and back, plus explain cron in plain language.">
+<meta property="og:type" content="website">
+<link rel="icon" href="/icons/favicon-32x32.png" sizes="32x32" type="image/png">
+<link rel="apple-touch-icon" href="/icons/apple-touch-icon.png">
+
 <style>
 *{box-sizing:border-box}body{margin:0;font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,sans-serif;background:#0e1014;color:#e7e9ee}
 .wrap{max-width:900px;margin:0 auto;padding:24px 18px 40px}h1{font-size:22px;margin:0 0 6px}h2{font-size:17px;margin:0 0 12px}p{color:#9aa3b2;line-height:1.6}
@@ -18,73 +26,73 @@ code{background:#2a303e;padding:2px 6px;border-radius:6px}
 <body>
 <div class="wrap">
 <h1>⏱️ Timestamp &amp; Cron Converter</h1>
-<p>Ubah Unix timestamp ke tanggal WIB dan sebaliknya, plus baca cron jadi kalimat yang gampang dimengerti.</p>
+<p>Convert Unix timestamps to WIB (UTC+7) dates and back, plus read cron as an easy-to-understand sentence.</p>
 <div class="card">
-<h2>Waktu sekarang</h2>
+<h2>Current time</h2>
 <div class="out" id="now">—</div>
-<button onclick="useNow()">Pakai waktu sekarang</button>
+<button onclick="useNow()">Use current time</button>
 </div>
 <div class="grid">
 <div class="card">
-<h2>Timestamp → Tanggal</h2>
-<label>Timestamp (detik / milidetik)</label>
+<h2>Timestamp → Date</h2>
+<label>Timestamp (seconds / milliseconds)</label>
 <input id="ts" value="1761960000" inputmode="numeric">
-<button onclick="tsToDate()">Konversi</button>
+<button onclick="tsToDate()">Convert</button>
 <div class="out" id="tsOut">—</div>
 </div>
 <div class="card">
-<h2>Tanggal → Timestamp</h2>
-<label>Tanggal &amp; waktu (WIB)</label>
+<h2>Date → Timestamp</h2>
+<label>Date &amp; time (WIB)</label>
 <input id="dt" type="datetime-local">
-<button onclick="dateToTs()">Konversi</button>
+<button onclick="dateToTs()">Convert</button>
 <div class="out" id="dtOut">—</div>
 </div>
 </div>
 <div class="card">
-<h2>Cron → Bahasa manusia</h2>
-<label>Cron (menit jam tanggal bulan hari)</label>
-<input id="cron" value="0 7 * * *" placeholder="mis. 0 7 * * *">
-<button onclick="explainCron()">Jelaskan</button>
+<h2>Cron → Plain language</h2>
+<label>Cron (minute hour day month weekday)</label>
+<input id="cron" value="0 7 * * *" placeholder="e.g. 0 7 * * *">
+<button onclick="explainCron()">Explain</button>
 <div class="out" id="cronOut">—</div>
-<p class="muted">Contoh: <code>*/15 * * * *</code> = tiap 15 menit · <code>0 0 * * 1</code> = tiap Senin tengah malam · <code>0 7 1 * *</code> = tiap tanggal 1 jam 7 pagi.</p>
+<p class="muted">Examples: <code>*/15 * * * *</code> = every 15 minutes · <code>0 0 * * 1</code> = every Monday at midnight · <code>0 7 1 * *</code> = on the 1st at 7 AM.</p>
 </div>
 </div>
 <script>
 const $=id=>document.getElementById(id);
-const fmt=new Intl.DateTimeFormat('id-ID',{dateStyle:'full',timeStyle:'medium',timeZone:'Asia/Jakarta'});
-const fmtUTC=new Intl.DateTimeFormat('id-ID',{dateStyle:'full',timeStyle:'medium',timeZone:'UTC'});
+const fmt=new Intl.DateTimeFormat('en-US',{dateStyle:'full',timeStyle:'medium',timeZone:'Asia/Jakarta'});
+const fmtUTC=new Intl.DateTimeFormat('en-US',{dateStyle:'full',timeStyle:'medium',timeZone:'UTC'});
 function tick(){
   const n=new Date();
-  $('now').innerHTML='<b>'+fmt.format(n)+' WIB</b><br><span class="muted">Unix detik: '+Math.floor(n.getTime()/1000)+' · milidetik: '+n.getTime()+' · UTC: '+fmtUTC.format(n)+'</span>';
+  $('now').innerHTML='<b>'+fmt.format(n)+' WIB</b><br><span class="muted">Unix seconds: '+Math.floor(n.getTime()/1000)+' · milliseconds: '+n.getTime()+' · UTC: '+fmtUTC.format(n)+'</span>';
 }
 setInterval(tick,1000);tick();
 function useNow(){$('ts').value=Math.floor(Date.now()/1000);tsToDate();}
 function tsToDate(){
   let v=Number($('ts').value);
-  if(!v) return $('tsOut').textContent='Masukkan angka timestamp yang valid.';
+  if(!v) return $('tsOut').textContent='Enter a valid timestamp number.';
   if(v<1e11) v*=1000;
   const d=new Date(v);
-  if(isNaN(d)) return $('tsOut').textContent='Timestamp tidak valid.';
+  if(isNaN(d)) return $('tsOut').textContent='Invalid timestamp.';
   $('tsOut').innerHTML='<b>'+fmt.format(d)+' WIB</b><br><span class="muted">UTC: '+fmtUTC.format(d)+'<br>ISO: '+d.toISOString()+'</span>';
 }
 function dateToTs(){
   const v=$('dt').value;
-  if(!v) return $('dtOut').textContent='Pilih tanggal dulu.';
+  if(!v) return $('dtOut').textContent='Pick a date first.';
   const d=new Date(v);
-  $('dtOut').innerHTML='Unix detik: <b>'+Math.floor(d.getTime()/1000)+'</b><br>Unix milidetik: <b>'+d.getTime()+'</b><br><span class="muted">Catatan: input datetime-local dibaca sebagai waktu lokal perangkat.</span>';
+  $('dtOut').innerHTML='Unix seconds: <b>'+Math.floor(d.getTime()/1000)+'</b><br>Unix milliseconds: <b>'+d.getTime()+'</b><br><span class="muted">Note: the datetime-local input is read as your device’s local time.</span>';
 }
 function fieldDesc(v,name){
-  if(v==='*') return 'setiap '+name;
-  if(v.startsWith('*/')) return 'setiap '+v.slice(2)+' '+name;
-  return 'pada '+name+' '+v;
+  if(v==='*') return 'every '+name;
+  if(v.startsWith('*/')) return 'every '+v.slice(2)+' '+name;
+  return 'at '+name+' '+v;
 }
 function explainCron(){
   const parts=$('cron').value.trim().split(/\s+/);
-  if(parts.length!==5) return $('cronOut').textContent='Cron harus 5 field: menit jam tanggal bulan hari.';
-  const days=['Minggu','Senin','Selasa','Rabu','Kamis','Jumat','Sabtu'];
+  if(parts.length!==5) return $('cronOut').textContent='Cron must have 5 fields: minute hour day month weekday.';
+  const days=['Sunday','Monday','Tuesday','Wednesday','Thursday','Friday','Saturday'];
   let day=parts[4];
   if(day!=='*' && !isNaN(day)) day=days[Number(day)]||day;
-  $('cronOut').innerHTML='Jalan <b>'+fieldDesc(parts[0],'menit')+', '+fieldDesc(parts[1],'jam')+'</b>, tanggal '+parts[2]+', bulan '+parts[3]+', hari <b>'+day+'</b>.<br><span class="muted">Cron: <code>'+parts.join(' ')+'</code></span>';
+  $('cronOut').innerHTML='Runs <b>'+fieldDesc(parts[0],'minute')+', '+fieldDesc(parts[1],'hour')+'</b>, day of month '+parts[2]+', month '+parts[3]+', weekday <b>'+day+'</b>.<br><span class="muted">Cron: <code>'+parts.join(' ')+'</code></span>';
 }
 </script>
 </body>

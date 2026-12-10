@@ -1,9 +1,17 @@
 <!DOCTYPE html>
-<html lang="id">
+<html lang="en">
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>Markdown Live Preview</title>
+<meta name="description" content="Write Markdown on the left, see a clean preview on the right, and download the .md file.">
+<link rel="canonical" href="https://cmalf.github.io/web-tools/markdown-preview/index.html">
+<meta property="og:title" content="Markdown Live Preview — Cmalf Dev">
+<meta property="og:description" content="Write Markdown on the left, see a clean preview on the right, and download the .md file.">
+<meta property="og:type" content="website">
+<link rel="icon" href="/icons/favicon-32x32.png" sizes="32x32" type="image/png">
+<link rel="apple-touch-icon" href="/icons/apple-touch-icon.png">
+
 <style>
 *{box-sizing:border-box}body{margin:0;font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,sans-serif;background:#fafafa;color:#111}
 .wrap{max-width:1100px;margin:0 auto;padding:22px 18px 36px}h1{font-size:21px;margin:0 0 6px}p{color:#666;margin:0 0 14px}
@@ -18,12 +26,12 @@ textarea{width:100%;min-height:520px;padding:16px;border:1px solid #ddd;border-r
 <body>
 <div class="wrap">
 <h1>📝 Markdown Live Preview</h1>
-<p>Tulis di kiri, preview rapi langsung muncul di kanan. Mendukung heading, bold, list, kode, link, tabel, dan quote.</p>
+<p>Write on the left and a clean preview appears on the right. Supports headings, bold, lists, code, links, tables, and quotes.</p>
 <div class="bar">
-<button onclick="loadSample()">Contoh</button>
+<button onclick="loadSample()">Sample</button>
 <button class="secondary" onclick="downloadMd()">Download .md</button>
-<button class="secondary" onclick="copyMd()">Salin Markdown</button>
-<button class="secondary" onclick="clearMd()">Hapus</button>
+<button class="secondary" onclick="copyMd()">Copy Markdown</button>
+<button class="secondary" onclick="clearMd()">Clear</button>
 </div>
 <div class="grid">
 <textarea id="input" spellcheck="false" oninput="render()"></textarea>
@@ -56,17 +64,17 @@ function render(){
     html+='<p>'+inline(line)+'</p>';
   });
   closeList();
-  $('preview').innerHTML=html||'<p style="color:#999">Preview akan muncul di sini…</p>';
+  $('preview').innerHTML=html||'<p style="color:#999">The preview will appear here…</p>';
 }
 function loadSample(){
-  $('input').value='# Halo dari Markdown\n\nIni **tebal**, ini *miring*, dan ini `kode`.\n\n- JSON Formatter\n- Regex Tester\n- Password Generator\n\n> Kutipan: alat kecil yang kepakai tiap hari itu yang paling berharga.\n\n| Alat | Fungsi |\n| --- | --- |\n| JSON | Format & validasi |\n| Regex | Uji pola |\n\n```js\nconsole.log("Halo, cmalf!");\n```\n\nKunjungi [cmalf.github.io](https://cmalf.github.io/)';
+  $('input').value='# Hello from Markdown\n\nThis is **bold**, this is *italic*, and this is `code`.\n\n- JSON Formatter\n- Regex Tester\n- Password Generator\n\n> Quote: the small tools you use every day are the most valuable ones.\n\n| Tool | Purpose |\n| --- | --- |\n| JSON | Format & validate |\n| Regex | Test patterns |\n\n```js\nconsole.log("Hello, cmalf!");\n```\n\nVisit [cmalf.github.io](https://cmalf.github.io/)';
   render();
 }
 function downloadMd(){
   const blob=new Blob([$('input').value],{type:'text/markdown'});
-  const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download='catatan.md';a.click();
+  const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download='notes.md';a.click();
 }
-async function copyMd(){try{await navigator.clipboard.writeText($('input').value);alert('Markdown disalin.');}catch(e){alert('Gagal menyalin otomatis.');}}
+async function copyMd(){try{await navigator.clipboard.writeText($('input').value);alert('Markdown copied.');}catch(e){alert('Automatic copy failed.');}}
 function clearMd(){$('input').value='';render();}
 loadSample();
 </script>
