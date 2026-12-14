@@ -1,0 +1,82 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>JSON Formatter &amp; Validator</title>
+<meta name="description" content="Format, minify, and validate JSON right in your browser without sending data to a server.">
+<link rel="canonical" href="https://cmalf.github.io/web-tools/json-formatter/index.html">
+<meta property="og:title" content="JSON Formatter & Validator — Cmalf Dev">
+<meta property="og:description" content="Format, minify, and validate JSON right in your browser without sending data to a server.">
+<meta property="og:type" content="website">
+<link rel="icon" href="/icons/favicon-32x32.png" sizes="32x32" type="image/png">
+<link rel="apple-touch-icon" href="/icons/apple-touch-icon.png">
+
+<style>
+*{box-sizing:border-box}body{margin:0;font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;background:#0e1014;color:#e7e9ee}
+.wrap{max-width:980px;margin:0 auto;padding:24px 18px 40px}h1{font-size:22px;margin:0 0 6px}p{color:#9aa3b2;margin:0 0 18px;line-height:1.6}
+.bar{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:12px}button,select{background:#1d212b;color:#e7e9ee;border:1px solid rgba(255,255,255,.12);border-radius:10px;padding:9px 14px;font:inherit;font-size:14px;cursor:pointer}button:hover{background:#2a303e}button.primary{background:#0095f6;border-color:#0095f6}
+.grid{display:grid;grid-template-columns:1fr 1fr;gap:14px}@media(max-width:720px){.grid{grid-template-columns:1fr}}
+textarea,pre{width:100%;min-height:340px;background:#171a21;border:1px solid rgba(255,255,255,.1);border-radius:14px;padding:16px;color:#e7e9ee;font:inherit;font-size:14px;line-height:1.6;outline:none;white-space:pre-wrap;word-break:break-word}textarea:focus{border-color:#7dd3fc}
+.status{margin-top:10px;padding:12px 14px;border-radius:10px;background:#171a21;border:1px solid rgba(255,255,255,.1);font-size:14px}.ok{color:#a7f3d0}.err{color:#fca5a5}
+label{font-size:13px;color:#9aa3b2}
+</style>
+</head>
+<body>
+<div class="wrap">
+<h1>{ } JSON Formatter &amp; Validator</h1>
+<p>Paste messy JSON and get it tidy instantly — everything is processed in your browser, never sent to a server.</p>
+<div class="bar">
+<button class="primary" onclick="format(false)">Format</button>
+<button onclick="format(true)">Minify</button>
+<button onclick="validate()">Validate</button>
+<button onclick="copyOut()">Copy Result</button>
+<button onclick="loadSample()">Sample</button>
+<button onclick="clearAll()">Clear</button>
+<label>Indent <select id="indent"><option value="2">2 spaces</option><option value="4">4 spaces</option><option value="tab">Tab</option></select></label>
+</div>
+<div class="grid">
+<textarea id="input" placeholder='{"nama":"cmalf","tools":["json","regex"]}' spellcheck="false"></textarea>
+<pre id="output" aria-label="Result">The result will appear here…</pre>
+</div>
+<div class="status" id="status">Ready. Paste JSON in the left column.</div>
+</div>
+<script>
+const $=id=>document.getElementById(id);
+function parseInput(){
+  const raw=$('input').value.trim();
+  if(!raw) throw new Error('The input column is still empty.');
+  return JSON.parse(raw);
+}
+function indentValue(){
+  const v=$('indent').value;
+  return v==='tab' ? '\t' : Number(v);
+}
+function format(minify){
+  try{
+    const data=parseInput();
+    $('output').textContent=minify ? JSON.stringify(data) : JSON.stringify(data,null,indentValue());
+    $('status').innerHTML='<span class="ok">✓ JSON is valid.</span> '+(Array.isArray(data)?data.length+' item':typeof data);
+  }catch(e){
+    $('output').textContent='';
+    $('status').innerHTML='<span class="err">✗ Invalid JSON:</span> '+e.message;
+  }
+}
+function validate(){
+  try{parseInput();$('status').innerHTML='<span class="ok">✓ JSON is valid and ready to use.</span>';}
+  catch(e){$('status').innerHTML='<span class="err">✗ Invalid JSON:</span> '+e.message;}
+}
+async function copyOut(){
+  const t=$('output').textContent;
+  if(!t||t.startsWith('The result will')) return;
+  try{await navigator.clipboard.writeText(t);$('status').textContent='Result copied.';}
+  catch(e){$('status').textContent='Copy failed — select the result and copy it manually.';}
+}
+function loadSample(){
+  $('input').value=JSON.stringify({name:"cmalf",project:"web-tools",tools:["json-formatter","regex-tester"],active:true,version:1},null,2);
+  format(false);
+}
+function clearAll(){$('input').value='';$('output').textContent='The result will appear here…';$('status').textContent='Ready.';}
+</script>
+</body>
+</html>

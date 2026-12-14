@@ -1,0 +1,102 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>UUID Generator</title>
+<meta name="description" content="Generate UUID v4 and time-ordered v7 identifiers in bulk, with format options and one-click copy.">
+<link rel="canonical" href="https://cmalf.github.io/web-tools/uuid-generator/index.html">
+<meta property="og:title" content="UUID Generator — Cmalf Dev">
+<meta property="og:description" content="Generate UUID v4 and time-ordered v7 identifiers in bulk, with format options and one-click copy.">
+<meta property="og:type" content="website">
+<link rel="icon" href="/icons/favicon-32x32.png" sizes="32x32" type="image/png">
+<link rel="apple-touch-icon" href="/icons/apple-touch-icon.png">
+
+<style>
+*{box-sizing:border-box}body{margin:0;font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;background:#0e1014;color:#e7e9ee}
+.wrap{max-width:980px;margin:0 auto;padding:24px 18px 40px}h1{font-size:22px;margin:0 0 6px}p{color:#9aa3b2;margin:0 0 18px;line-height:1.6}
+.bar{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:12px;align-items:center}button,select,input[type=number]{background:#1d212b;color:#e7e9ee;border:1px solid rgba(255,255,255,.12);border-radius:10px;padding:9px 14px;font:inherit;font-size:14px;cursor:pointer}button:hover{background:#2a303e}button.primary{background:#0095f6;border-color:#0095f6}button.primary:hover{background:#1a9ff8}
+label{font-size:13px;color:#9aa3b2;display:flex;align-items:center;gap:6px}input[type=number]{width:76px;cursor:text}input[type=checkbox]{width:16px;height:16px;accent-color:#0095f6;cursor:pointer}
+.panel{background:#171a21;border:1px solid rgba(255,255,255,.1);border-radius:14px;padding:16px}
+.row{display:flex;align-items:center;gap:10px;padding:7px 4px;border-bottom:1px solid rgba(255,255,255,.06);font-size:14px}.row:last-child{border-bottom:none}
+.row code{flex:1;word-break:break-all;color:#a5f3fc}.row .n{color:#5b6472;font-size:12px;min-width:30px}.row button{padding:5px 10px;font-size:12px;border-radius:8px}
+.status{margin-top:10px;padding:12px 14px;border-radius:10px;background:#171a21;border:1px solid rgba(255,255,255,.1);font-size:14px}.ok{color:#a7f3d0}.err{color:#fca5a5}
+.empty{color:#5b6472;font-size:14px;padding:8px 4px}
+</style>
+</head>
+<body>
+<div class="wrap">
+<h1>🆔 UUID Generator</h1>
+<p>Generate UUID v4 (random) or v7 (timestamp-ordered, RFC 9562) entirely in your browser with cryptographic randomness. Nothing is sent to a server.</p>
+<div class="bar">
+<button class="primary" onclick="generate()">Generate</button>
+<label>Version <select id="version"><option value="4">v4 — random</option><option value="7">v7 — time-ordered</option></select></label>
+<label>Count <input type="number" id="count" value="5" min="1" max="100"></label>
+<label><input type="checkbox" id="upper"> Uppercase</label>
+<label><input type="checkbox" id="hyphens" checked> Hyphens</label>
+<label><input type="checkbox" id="braces"> Braces { }</label>
+<button onclick="copyAll()">Copy All</button>
+<button onclick="download()">Download .txt</button>
+</div>
+<div class="panel" id="list"><div class="empty">Press Generate to create UUIDs…</div></div>
+<div class="status" id="status">Ready.</div>
+</div>
+<script>
+const $=id=>document.getElementById(id);
+let current=[];
+function randBytes(n){const b=new Uint8Array(n);crypto.getRandomValues(b);return b;}
+function uuidV4(){
+  if(crypto.randomUUID) return crypto.randomUUID();
+  const b=randBytes(16);b[6]=(b[6]&0x0f)|0x40;b[8]=(b[8]&0x3f)|0x80;return fmt(b);
+}
+function uuidV7(){
+  // RFC 9562: 48-bit unix ms timestamp, version 7, variant 10xx, random tail
+  const b=randBytes(16);let ms=Date.now();
+  b[0]=(ms/2**40)&0xff;b[1]=(ms/2**32)&0xff;b[2]=(ms/2**24)&0xff;b[3]=(ms/2**16)&0xff;b[4]=(ms/2**8)&0xff;b[5]=ms&0xff;
+  b[6]=(b[6]&0x0f)|0x70;b[8]=(b[8]&0x3f)|0x80;return fmt(b);
+}
+function fmt(b){
+  const h=[...b].map(x=>x.toString(16).padStart(2,'0')).join('');
+  return h.slice(0,8)+'-'+h.slice(8,12)+'-'+h.slice(12,16)+'-'+h.slice(16,20)+'-'+h.slice(20);
+}
+function decorate(u){
+  let s=u;
+  if(!$('hyphens').checked) s=s.replace(/-/g,'');
+  if($('upper').checked) s=s.toUpperCase();
+  if($('braces').checked) s='{'+s+'}';
+  return s;
+}
+const RE=/^[0-9a-f]{8}-[0-9a-f]{4}-[47][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
+function generate(){
+  let n=Math.max(1,Math.min(100,parseInt($('count').value,10)||1));
+  $('count').value=n;
+  const v=$('version').value;
+  const seen=new Set();current=[];
+  while(current.length<n){
+    const u=v==='7'?uuidV7():uuidV4();
+    if(!seen.has(u)){seen.add(u);current.push(u);}
+  }
+  render();
+  const valid=current.every(u=>RE.test(u));
+  $('status').innerHTML='<span class="ok">✓ Generated '+n+' UUID v'+v+'</span> — format '+(valid?'valid':'INVALID')+', all unique.'+(v==='7'?' Sorted by creation time.':'');
+}
+function render(){
+  $('list').innerHTML=current.map((u,i)=>'<div class="row"><span class="n">'+String(i+1).padStart(2,'0')+'</span><code>'+decorate(u)+'</code><button onclick="copyOne('+i+')">Copy</button></div>').join('')||'<div class="empty">Press Generate to create UUIDs…</div>';
+}
+async function copyText(t,msg){
+  try{await navigator.clipboard.writeText(t);$('status').textContent=msg;}
+  catch(e){$('status').innerHTML='<span class="err">Copy failed</span> — select and copy manually.';}
+}
+function copyOne(i){copyText(decorate(current[i]),'Copied: '+decorate(current[i]));}
+function copyAll(){if(current.length)copyText(current.map(decorate).join('\n'),'Copied '+current.length+' UUIDs.');}
+function download(){
+  if(!current.length)return;
+  const blob=new Blob([current.map(decorate).join('\n')+'\n'],{type:'text/plain'});
+  const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download='uuids.txt';a.click();URL.revokeObjectURL(a.href);
+  $('status').textContent='Downloaded uuids.txt ('+current.length+' UUIDs).';
+}
+['upper','hyphens','braces'].forEach(id=>$(id).addEventListener('change',render));
+generate();
+</script>
+</body>
+</html>

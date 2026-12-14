@@ -1,0 +1,168 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Cron Expression Explainer</title>
+<meta name="description" content="Translate cron expressions into plain language and preview the next 10 run times in your timezone.">
+<link rel="canonical" href="https://cmalf.github.io/web-tools/cron-explainer/index.html">
+<meta property="og:title" content="Cron Expression Explainer — Cmalf Dev">
+<meta property="og:description" content="Translate cron expressions into plain language and preview the next 10 run times in your timezone.">
+<meta property="og:type" content="website">
+<link rel="icon" href="/icons/favicon-32x32.png" sizes="32x32" type="image/png">
+<link rel="apple-touch-icon" href="/icons/apple-touch-icon.png">
+
+<style>
+*{box-sizing:border-box}body{margin:0;font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;background:#0e1014;color:#e7e9ee}
+.wrap{max-width:980px;margin:0 auto;padding:24px 18px 40px}h1{font-size:22px;margin:0 0 6px}p{color:#9aa3b2;margin:0 0 18px;line-height:1.6}
+.bar{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:12px;align-items:center}button{background:#1d212b;color:#e7e9ee;border:1px solid rgba(255,255,255,.12);border-radius:10px;padding:9px 14px;font:inherit;font-size:14px;cursor:pointer}button:hover{background:#2a303e}button.primary{background:#0095f6;border-color:#0095f6}button.preset{font-size:12px;padding:7px 11px}
+input[type=text]{width:100%;background:#171a21;border:1px solid rgba(255,255,255,.1);border-radius:14px;padding:16px;color:#a5f3fc;font:inherit;font-size:18px;letter-spacing:.06em;outline:none}input[type=text]:focus{border-color:#7dd3fc}
+label{font-size:13px;color:#9aa3b2;display:flex;align-items:center;gap:6px}input[type=checkbox]{width:16px;height:16px;accent-color:#0095f6;cursor:pointer}
+.explain{background:#171a21;border:1px solid rgba(125,211,252,.35);border-radius:14px;padding:18px;margin-top:14px;font-size:17px;line-height:1.6}
+.panel{background:#171a21;border:1px solid rgba(255,255,255,.1);border-radius:14px;padding:16px;margin-top:14px}.panel h2{font-size:14px;margin:0 0 10px;color:#9aa3b2;font-weight:600;letter-spacing:.04em}
+table{border-collapse:collapse;width:100%;font-size:13px}td,th{padding:7px 10px;border-bottom:1px solid rgba(255,255,255,.06);text-align:left}th{color:#9aa3b2;font-weight:600}td.raw{color:#a5f3fc}
+ol.runs{margin:0;padding-left:22px;font-size:14px;line-height:1.9}.rel{color:#9aa3b2;font-size:12px}
+.status{margin-top:10px;padding:12px 14px;border-radius:10px;background:#171a21;border:1px solid rgba(255,255,255,.1);font-size:14px;line-height:1.6}.ok{color:#a7f3d0}.err{color:#fca5a5}
+</style>
+</head>
+<body>
+<div class="wrap">
+<h1>⏰ Cron Expression Explainer</h1>
+<p>Type a cron expression to see what it means in plain language, when it runs next, and how each field breaks down. Times are shown in your local timezone.</p>
+<div class="bar">
+<button class="primary" onclick="explain()">Explain</button>
+<label><input type="checkbox" id="seconds"> Include seconds field (6 fields)</label>
+</div>
+<input type="text" id="expr" value="30 9 * * 1-5" spellcheck="false" aria-label="Cron expression">
+<div class="bar" style="margin-top:12px">
+<button class="preset" onclick="preset('* * * * *')">Every minute</button>
+<button class="preset" onclick="preset('*/15 * * * *')">Every 15 minutes</button>
+<button class="preset" onclick="preset('0 * * * *')">Hourly</button>
+<button class="preset" onclick="preset('0 0 * * *')">Daily midnight</button>
+<button class="preset" onclick="preset('30 9 * * 1-5')">Weekdays 09:30</button>
+<button class="preset" onclick="preset('0 9 * * 1')">Mondays 09:00</button>
+<button class="preset" onclick="preset('0 0 1 * *')">Monthly</button>
+<button class="preset" onclick="preset('0 2 * * 0')">Sundays 02:00</button>
+</div>
+<div class="explain" id="explainOut">—</div>
+<div class="panel"><h2>FIELD BREAKDOWN</h2><div id="fields">—</div></div>
+<div class="panel"><h2>NEXT 10 RUNS (LOCAL TIME)</h2><ol class="runs" id="runs"></ol></div>
+<div class="status" id="status">Ready.</div>
+</div>
+<script>
+const $=id=>document.getElementById(id);
+const MONTHS={JAN:1,FEB:2,MAR:3,APR:4,MAY:5,JUN:6,JUL:7,AUG:8,SEP:9,OCT:10,NOV:11,DEC:12};
+const DOWS={SUN:0,MON:1,TUE:2,WED:3,THU:4,FRI:5,SAT:6};
+const MONTH_NAMES=['January','February','March','April','May','June','July','August','September','October','November','December'];
+const DOW_NAMES=['Sunday','Monday','Tuesday','Wednesday','Thursday','Friday','Saturday'];
+function parseField(raw,min,max,names,label){
+  const values=new Set();
+  const num=t=>{const u=t.toUpperCase();if(names&&u in names)return names[u];const n=Number(t);if(!Number.isInteger(n))throw new Error(label+': "'+t+'" is not a number'+(names?' or known name':'')+'.');return n;};
+  for(const part of raw.split(',')){
+    if(!part)throw new Error(label+': empty list item in "'+raw+'".');
+    let step=1,range=part;
+    if(part.includes('/')){const[rr,ss]=part.split('/');range=rr;step=Number(ss);if(!Number.isInteger(step)||step<1)throw new Error(label+': step "'+ss+'" must be a positive integer.');}
+    let lo,hi;
+    if(range==='*'){lo=min;hi=max;}
+    else if(range.includes('-')){const[a,b]=range.split('-');lo=num(a);hi=num(b);}
+    else{lo=hi=num(range);if(part.includes('/'))hi=max;}
+    if(lo<min||hi>max||lo>hi)throw new Error(label+': "'+part+'" is outside the allowed range '+min+'–'+max+'.');
+    for(let v=lo;v<=hi;v+=step)values.add(v);
+  }
+  return{values:[...values].sort((a,b)=>a-b),raw};
+}
+function describeField(f,label,nameFn){
+  const v=f.values;
+  if(f.raw==='*')return'every '+label;
+  const nm=x=>nameFn?nameFn(x):String(x);
+  if(f.raw.includes('/')){const st=f.raw.split('/')[1];return'every '+st+' '+label+'s';}
+  if(v.length===1)return label+' '+nm(v[0]);
+  const contiguous=v.every((x,i)=>i===0||x===v[i-1]+1);
+  if(contiguous&&v.length>2)return nm(v[0])+' through '+nm(v[v.length-1]);
+  return v.map(nm).join(', ');
+}
+function pad2(n){return String(n).padStart(2,'0');}
+function parse(){
+  const withSec=$('seconds').checked;
+  const parts=$('expr').value.trim().split(/\s+/).filter(Boolean);
+  const need=withSec?6:5;
+  if(parts.length!==need)throw new Error('Expected '+need+' fields ('+(withSec?'second ':'')+'minute hour day-of-month month day-of-week), found '+parts.length+'.');
+  let i=0;
+  const sec=withSec?parseField(parts[i++],0,59,null,'Seconds'):null;
+  const min=parseField(parts[i++],0,59,null,'Minutes');
+  const hour=parseField(parts[i++],0,23,null,'Hours');
+  const dom=parseField(parts[i++],1,31,null,'Day of month');
+  const mon=parseField(parts[i++],1,12,MONTHS,'Month');
+  const dowRaw=parts[i++];
+  const dow=parseField(dowRaw,0,7,DOWS,'Day of week');
+  dow.values=[...new Set(dow.values.map(v=>v===7?0:v))].sort((a,b)=>a-b);
+  return{sec,min,hour,dom,mon,dow,domStar:parts[withSec?3:2]==='*',dowStar:dowRaw==='*'};
+}
+function matches(c,d){
+  const domOk=c.dom.values.includes(d.getDate());
+  const dowOk=c.dow.values.includes(d.getDay());
+  // standard cron: if both dom and dow are restricted, either may match
+  const dayOk=(c.domStar||c.dowStar)?(domOk&&dowOk):(domOk||dowOk);
+  return(!c.sec||c.sec.values.includes(d.getSeconds()))&&c.min.values.includes(d.getMinutes())&&c.hour.values.includes(d.getHours())&&c.mon.values.includes(d.getMonth()+1)&&dayOk;
+}
+function nextRuns(c,count){
+  const runs=[];const d=new Date();
+  d.setMilliseconds(0);
+  if(c.sec){d.setSeconds(d.getSeconds()+1);}else{d.setSeconds(0);d.setMinutes(d.getMinutes()+1);}
+  const limit=c.sec?60*60*24*366*2:60*24*366*2;
+  for(let i=0;i<limit&&runs.length<count;i++){
+    if(matches(c,d))runs.push(new Date(d));
+    if(c.sec)d.setSeconds(d.getSeconds()+1);else d.setMinutes(d.getMinutes()+1);
+  }
+  return runs;
+}
+function rel(d){
+  const diff=d-Date.now();const m=Math.round(diff/60000);
+  if(m<1)return'in under a minute';if(m<60)return'in '+m+' min';
+  const h=Math.floor(m/60),mm=m%60;if(h<24)return'in '+h+'h'+(mm?' '+mm+'m':'');
+  return'in '+Math.floor(h/24)+'d '+(h%24)+'h';
+}
+function explainText(c){
+  const timePart=()=>{
+    if(c.min.raw==='*'&&c.hour.raw==='*')return'Every minute';
+    if(c.min.values.length===1&&c.hour.values.length===1)return'At '+pad2(c.hour.values[0])+':'+pad2(c.min.values[0])+(c.sec&&c.sec.values.length===1?':'+pad2(c.sec.values[0]):'');
+    const m=c.min.raw==='*'?'every minute':(c.min.raw.includes('/')?'every '+c.min.raw.split('/')[1]+' minutes':'minute '+c.min.values.join(', '));
+    const h=c.hour.raw==='*'?'every hour':(c.hour.raw.includes('/')?'every '+c.hour.raw.split('/')[1]+' hours':'hour '+c.hour.values.join(', '));
+    return'At '+m+' past '+h;
+  };
+  let s=timePart();
+  const dayBits=[];
+  if(!c.dowStar)dayBits.push(describeField(c.dow,'day',x=>DOW_NAMES[x]).replace(/^day /,'on '));
+  if(!c.domStar)dayBits.push('on day '+c.dom.values.join(', ')+' of the month');
+  if(!c.mon.values.length||c.mon.raw!=='*')dayBits.push('in '+describeField(c.mon,'month',x=>MONTH_NAMES[x-1]).replace(/^month /,''));
+  if(dayBits.length)s+=', '+dayBits.join(', ');
+  else s+=', every day';
+  return s+'.';
+}
+function explain(){
+  try{
+    const c=parse();
+    $('explainOut').textContent=explainText(c);
+    const rows=[];
+    if(c.sec)rows.push(['Second',c.sec.raw,describeField(c.sec,'second')]);
+    rows.push(['Minute',c.min.raw,describeField(c.min,'minute')]);
+    rows.push(['Hour',c.hour.raw,describeField(c.hour,'hour')]);
+    rows.push(['Day of month',c.dom.raw,describeField(c.dom,'day')]);
+    rows.push(['Month',c.mon.raw,describeField(c.mon,'month',x=>MONTH_NAMES[x-1])]);
+    rows.push(['Day of week',c.dow.raw,describeField(c.dow,'day',x=>DOW_NAMES[x])]);
+    $('fields').innerHTML='<table><tr><th>Field</th><th>Expression</th><th>Meaning</th></tr>'+rows.map(r=>'<tr><td>'+r[0]+'</td><td class="raw">'+r[1]+'</td><td>'+r[2]+'</td></tr>').join('')+'</table>';
+    const runs=nextRuns(c,10);
+    $('runs').innerHTML=runs.map(d=>'<li>'+d.toLocaleString(undefined,{weekday:'short',year:'numeric',month:'short',day:'numeric',hour:'2-digit',minute:'2-digit',second:'2-digit'})+' <span class="rel">('+rel(d)+')</span></li>').join('')||'<li>No runs found in the next 2 years.</li>';
+    $('status').innerHTML='<span class="ok">✓ Valid cron expression.</span>';
+  }catch(e){
+    $('explainOut').textContent='—';$('fields').textContent='—';$('runs').innerHTML='';
+    $('status').innerHTML='<span class="err">✗ Invalid expression:</span> '+e.message;
+  }
+}
+function preset(e){$('seconds').checked=false;$('expr').value=e;explain();}
+$('expr').addEventListener('input',explain);
+$('seconds').addEventListener('change',explain);
+explain();
+</script>
+</body>
+</html>

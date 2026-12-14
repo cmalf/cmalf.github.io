@@ -1,0 +1,139 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Text Diff Checker</title>
+<meta name="description" content="Compare two texts line by line with word-level highlights, unified or side-by-side views, and change stats.">
+<link rel="canonical" href="https://cmalf.github.io/web-tools/diff-checker/index.html">
+<meta property="og:title" content="Text Diff Checker — Cmalf Dev">
+<meta property="og:description" content="Compare two texts line by line with word-level highlights, unified or side-by-side views, and change stats.">
+<meta property="og:type" content="website">
+<link rel="icon" href="/icons/favicon-32x32.png" sizes="32x32" type="image/png">
+<link rel="apple-touch-icon" href="/icons/apple-touch-icon.png">
+
+<style>
+*{box-sizing:border-box}body{margin:0;font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;background:#0e1014;color:#e7e9ee}
+.wrap{max-width:1100px;margin:0 auto;padding:24px 18px 40px}h1{font-size:22px;margin:0 0 6px}p{color:#9aa3b2;margin:0 0 18px;line-height:1.6}
+.bar{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:12px;align-items:center}button{background:#1d212b;color:#e7e9ee;border:1px solid rgba(255,255,255,.12);border-radius:10px;padding:9px 14px;font:inherit;font-size:14px;cursor:pointer}button:hover{background:#2a303e}button.primary{background:#0095f6;border-color:#0095f6}button.active{background:#2a303e;border-color:#7dd3fc;color:#7dd3fc}
+label{font-size:13px;color:#9aa3b2;display:flex;align-items:center;gap:6px}input[type=checkbox]{width:16px;height:16px;accent-color:#0095f6;cursor:pointer}
+.grid{display:grid;grid-template-columns:1fr 1fr;gap:14px}@media(max-width:720px){.grid{grid-template-columns:1fr}}
+textarea{width:100%;min-height:220px;background:#171a21;border:1px solid rgba(255,255,255,.1);border-radius:14px;padding:16px;color:#e7e9ee;font:inherit;font-size:13px;line-height:1.6;outline:none;white-space:pre}textarea:focus{border-color:#7dd3fc}
+.colLabel{font-size:13px;color:#9aa3b2;margin:0 0 6px}
+.panel{background:#171a21;border:1px solid rgba(255,255,255,.1);border-radius:14px;padding:8px 0;margin-top:14px;overflow-x:auto}
+table.diff{border-collapse:collapse;width:100%;font-size:13px;line-height:1.55}
+td.ln{color:#5b6472;text-align:right;padding:1px 8px;user-select:none;width:44px;vertical-align:top}
+td.tx{padding:1px 10px 1px 4px;white-space:pre-wrap;word-break:break-word;vertical-align:top}
+tr.add td.tx{background:rgba(74,222,128,.10)}tr.del td.tx{background:rgba(248,113,113,.10)}
+tr.add td.ln{background:rgba(74,222,128,.16)}tr.del td.ln{background:rgba(248,113,113,.16)}
+.sign{font-weight:700}.add .sign{color:#4ade80}.del .sign{color:#f87171}
+.wa{background:rgba(74,222,128,.35);border-radius:3px}.wd{background:rgba(248,113,113,.35);border-radius:3px;text-decoration:line-through}
+.stats{display:flex;flex-wrap:wrap;gap:16px;margin-top:12px;font-size:14px}.stats b{font-size:16px}.st-add{color:#4ade80}.st-del{color:#f87171}.st-chg{color:#fbbf24}
+.status{margin-top:10px;padding:12px 14px;border-radius:10px;background:#171a21;border:1px solid rgba(255,255,255,.1);font-size:14px}.ok{color:#a7f3d0}.err{color:#fca5a5}
+.empty{color:#5b6472;font-size:14px;padding:12px 16px}
+</style>
+</head>
+<body>
+<div class="wrap">
+<h1>🔍 Text Diff Checker</h1>
+<p>Compare two texts line by line, with word-level highlights inside changed lines. Everything runs locally in your browser.</p>
+<div class="bar">
+<button class="primary" onclick="run()">Compare</button>
+<button onclick="swap()">Swap ⇄</button>
+<button onclick="loadSample()">Sample</button>
+<button onclick="clearAll()">Clear</button>
+<button id="btnUnified" class="active" onclick="setView('unified')">Unified</button>
+<button id="btnSplit" onclick="setView('split')">Side by Side</button>
+<label><input type="checkbox" id="ignoreWs"> Ignore whitespace</label>
+</div>
+<div class="grid">
+<div><p class="colLabel">ORIGINAL</p><textarea id="a" spellcheck="false" placeholder="Paste the original text…"></textarea></div>
+<div><p class="colLabel">CHANGED</p><textarea id="b" spellcheck="false" placeholder="Paste the changed text…"></textarea></div>
+</div>
+<div class="stats" id="stats"></div>
+<div class="panel" id="out"><div class="empty">Paste two texts and press Compare…</div></div>
+<div class="status" id="status">Ready.</div>
+</div>
+<script>
+const $=id=>document.getElementById(id);
+let view='unified',lastOps=null;
+function esc(s){return s.replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;');}
+function setView(v){view=v;$('btnUnified').classList.toggle('active',v==='unified');$('btnSplit').classList.toggle('active',v==='split');if(lastOps)render(lastOps);}
+function linesOf(t){return t.length?t.split('\n'):[];}
+function lcsDiff(a,b,eq){
+  const n=a.length,m=b.length;
+  const dp=Array.from({length:n+1},()=>new Uint32Array(m+1));
+  for(let i=n-1;i>=0;i--)for(let j=m-1;j>=0;j--)dp[i][j]=eq(a[i],b[j])?dp[i+1][j+1]+1:Math.max(dp[i+1][j],dp[i][j+1]);
+  const ops=[];let i=0,j=0;
+  while(i<n&&j<m){
+    if(eq(a[i],b[j])){ops.push({t:'eq',a:a[i],b:b[j],ai:i+1,bj:j+1});i++;j++;}
+    else if(dp[i+1][j]>=dp[i][j+1]){ops.push({t:'del',a:a[i],ai:i+1});i++;}
+    else{ops.push({t:'add',b:b[j],bj:j+1});j++;}
+  }
+  while(i<n){ops.push({t:'del',a:a[i],ai:i+1});i++;}
+  while(j<m){ops.push({t:'add',b:b[j],bj:j+1});j++;}
+  return ops;
+}
+function wordDiff(a,b){
+  const ta=a.split(/(\s+)/),tb=b.split(/(\s+)/);
+  const ops=lcsDiff(ta,tb,(x,y)=>x===y);
+  let ha='',hb='';
+  for(const o of ops){
+    if(o.t==='eq'){ha+=esc(o.a);hb+=esc(o.b);}
+    else if(o.t==='del'){ha+='<span class="wd">'+esc(o.a)+'</span>';}
+    else{hb+='<span class="wa">'+esc(o.b)+'</span>';}
+  }
+  return{ha,hb};
+}
+function run(){
+  const A=linesOf($('a').value),B=linesOf($('b').value);
+  if(A.length>2000||B.length>2000){$('status').innerHTML='<span class="err">✗ Too large:</span> this checker handles up to 2,000 lines per side (got '+A.length+' and '+B.length+').';return;}
+  const iw=$('ignoreWs').checked;
+  const norm=s=>iw?s.replace(/\s+/g,' ').trim():s;
+  lastOps=lcsDiff(A,B,(x,y)=>norm(x)===norm(y));
+  render(lastOps);
+}
+function render(ops){
+  let added=0,removed=0,changed=0;
+  // pair consecutive del/add blocks for word highlighting
+  const rows=[];
+  for(let i=0;i<ops.length;i++){
+    const o=ops[i];
+    if(o.t==='del'&&ops[i+1]&&ops[i+1].t==='add'){
+      const w=wordDiff(o.a,ops[i+1].b);
+      rows.push({t:'chg',ai:o.ai,bj:ops[i+1].bj,ha:w.ha,hb:w.hb});changed++;removed++;added++;i++;
+    }else if(o.t==='del'){rows.push({t:'del',ai:o.ai,ha:esc(o.a)});removed++;}
+    else if(o.t==='add'){rows.push({t:'add',bj:o.bj,hb:esc(o.b)});added++;}
+    else rows.push({t:'eq',ai:o.ai,bj:o.bj,ha:esc(o.a)});
+  }
+  $('stats').innerHTML='<span class="st-add">+ <b>'+added+'</b> added</span><span class="st-del">− <b>'+removed+'</b> removed</span><span class="st-chg">~ <b>'+changed+'</b> changed lines</span>';
+  let html='<table class="diff">';
+  if(view==='unified'){
+    for(const r of rows){
+      if(r.t==='eq')html+='<tr><td class="ln">'+r.ai+'</td><td class="ln">'+r.bj+'</td><td class="tx"><span class="sign"> </span> '+r.ha+'</td></tr>';
+      else if(r.t==='del')html+='<tr class="del"><td class="ln">'+r.ai+'</td><td class="ln"></td><td class="tx"><span class="sign">−</span> '+r.ha+'</td></tr>';
+      else if(r.t==='add')html+='<tr class="add"><td class="ln"></td><td class="ln">'+r.bj+'</td><td class="tx"><span class="sign">+</span> '+r.hb+'</td></tr>';
+      else{html+='<tr class="del"><td class="ln">'+r.ai+'</td><td class="ln"></td><td class="tx"><span class="sign">−</span> '+r.ha+'</td></tr>';html+='<tr class="add"><td class="ln"></td><td class="ln">'+r.bj+'</td><td class="tx"><span class="sign">+</span> '+r.hb+'</td></tr>';}
+    }
+  }else{
+    for(const r of rows){
+      if(r.t==='eq')html+='<tr><td class="ln">'+r.ai+'</td><td class="tx">'+r.ha+'</td><td class="ln">'+r.bj+'</td><td class="tx">'+r.ha+'</td></tr>';
+      else if(r.t==='del')html+='<tr class="del"><td class="ln">'+r.ai+'</td><td class="tx">'+r.ha+'</td><td class="ln"></td><td class="tx"></td></tr>';
+      else if(r.t==='add')html+='<tr class="add"><td class="ln"></td><td class="tx"></td><td class="ln">'+r.bj+'</td><td class="tx">'+r.hb+'</td></tr>';
+      else html+='<tr><td class="ln">'+r.ai+'</td><td class="tx" style="background:rgba(248,113,113,.10)">'+r.ha+'</td><td class="ln">'+r.bj+'</td><td class="tx" style="background:rgba(74,222,128,.10)">'+r.hb+'</td></tr>';
+    }
+  }
+  html+='</table>';
+  $('out').innerHTML=html;
+  $('status').innerHTML='<span class="ok">✓ Compared.</span> '+added+' added, '+removed+' removed, '+changed+' changed.';
+}
+function swap(){const t=$('a').value;$('a').value=$('b').value;$('b').value=t;if(lastOps)run();}
+function loadSample(){
+  $('a').value='The quick brown fox\njumps over the lazy dog.\nPack my box with five dozen liquor jugs.\nHello world.';
+  $('b').value='The quick red fox\njumps over the lazy dog.\nPack my box with five dozen liquor jugs!\nHello brave new world.\nA brand new line.';
+  run();
+}
+function clearAll(){$('a').value='';$('b').value='';lastOps=null;$('stats').innerHTML='';$('out').innerHTML='<div class="empty">Paste two texts and press Compare…</div>';$('status').textContent='Ready.';}
+</script>
+</body>
+</html>
