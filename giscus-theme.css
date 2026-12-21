@@ -13,6 +13,12 @@
  */
 
 main {
+  /* Paint the widget itself: giscus leaves main transparent, so
+     unpainted areas (reactions/comments header) show the iframe
+     canvas — white when the browser color-scheme is light. */
+  background-color: #0b0b0c;
+  color: #f3f3f5;
+  color-scheme: dark;
   --color-prettylights-syntax-comment: #8b949e;
   --color-prettylights-syntax-constant: #79c0ff;
   --color-prettylights-syntax-entity: #d2a8ff;

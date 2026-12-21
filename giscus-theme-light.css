@@ -2,7 +2,7 @@
    giscus custom theme — CMALF Swiss (light)
    Based on giscus' official "light" theme (Primer variables, MIT),
    recolored to the site's Swiss paper palette:
-   bg #f4f4f2, hairlines, lime accent (text #65a30d), square corners.
+   bg #f3f0e9 (soft light), hairlines, lime accent (text #4a750e), square corners.
    Served from the site root; referenced by GiscusComments.astro
    only on the production origin (giscus needs a public URL).
    ════════════════════════════════════════════════════════════════ */
@@ -13,6 +13,12 @@
  */
 
 main {
+  /* Paint the widget itself: giscus leaves main transparent, so
+     unpainted areas (reactions/comments header) show the iframe
+     canvas — black when the browser color-scheme is dark. */
+  background-color: #f3f0e9;
+  color: #2b2a26;
+  color-scheme: light;
   --color-prettylights-syntax-comment: #6e7781;
   --color-prettylights-syntax-constant: #0550ae;
   --color-prettylights-syntax-entity: #8250df;
@@ -43,46 +49,46 @@ main {
   --color-prettylights-syntax-brackethighlighter-angle: #57606a;
   --color-prettylights-syntax-sublimelinter-gutter-mark: #8c959f;
   --color-prettylights-syntax-constant-other-reference-link: #0a3069;
-  --color-btn-text: #24292f;
-  --color-btn-bg: #ececea;
+  --color-btn-text: #2b2a26;
+  --color-btn-bg: #eae5da;
   --color-btn-border: rgb(31 35 40 / 15%);
   --color-btn-shadow: 0 1px 0 rgb(31 35 40 / 4%);
   --color-btn-inset-shadow: inset 0 1px 0 rgb(255 255 255 / 25%);
-  --color-btn-hover-bg: #e2e2dc;
+  --color-btn-hover-bg: #e0d9c9;
   --color-btn-hover-border: rgb(31 35 40 / 15%);
   --color-btn-active-bg: hsl(220deg 14% 93% / 100%);
   --color-btn-active-border: rgb(31 35 40 / 15%);
   --color-btn-selected-bg: hsl(220deg 14% 94% / 100%);
   --color-btn-primary-text: #17171a;
-  --color-btn-primary-bg: #e4ff3e;
+  --color-btn-primary-bg: #d9f24f;
   --color-btn-primary-border: rgb(31 35 40 / 15%);
   --color-btn-primary-shadow: 0 1px 0 rgb(31 35 40 / 10%);
   --color-btn-primary-inset-shadow: inset 0 1px 0 rgb(255 255 255 / 3%);
-  --color-btn-primary-hover-bg: #d4f02e;
+  --color-btn-primary-hover-bg: #cde845;
   --color-btn-primary-hover-border: rgb(31 35 40 / 15%);
-  --color-btn-primary-selected-bg: #e4ff3e;
+  --color-btn-primary-selected-bg: #d9f24f;
   --color-btn-primary-selected-shadow: inset 0 1px 0 rgb(0 45 17 / 20%);
   --color-btn-primary-disabled-text: rgb(255 255 255 / 80%);
   --color-btn-primary-disabled-bg: #94d3a2;
   --color-btn-primary-disabled-border: rgb(31 35 40 / 15%);
   --color-action-list-item-default-hover-bg: rgb(208 215 222 / 32%);
-  --color-segmented-control-bg: #eaeef2;
-  --color-segmented-control-button-bg: #f4f4f2;
+  --color-segmented-control-bg: #eae5da;
+  --color-segmented-control-button-bg: #f3f0e9;
   --color-segmented-control-button-selected-border: #8c959f;
-  --color-fg-default: #17171a;
-  --color-fg-muted: #5c5c64;
-  --color-fg-subtle: #83838c;
-  --color-canvas-default: #f4f4f2;
-  --color-canvas-overlay: #ffffff;
-  --color-canvas-inset: #ececea;
-  --color-canvas-subtle: #ececea;
-  --color-border-default: #d8d8d2;
-  --color-border-muted: #e4e4de;
+  --color-fg-default: #2b2a26;
+  --color-fg-muted: #6f6a5e;
+  --color-fg-subtle: #8a8474;
+  --color-canvas-default: #f3f0e9;
+  --color-canvas-overlay: #faf7f1;
+  --color-canvas-inset: #eae5da;
+  --color-canvas-subtle: #eae5da;
+  --color-border-default: #d8d2c4;
+  --color-border-muted: #e6e0d2;
   --color-neutral-muted: rgb(92 92 100 / 30%);
-  --color-accent-fg: #65a30d;
-  --color-accent-emphasis: #65a30d;
-  --color-accent-muted: rgb(101 163 13 / 40%);
-  --color-accent-subtle: rgb(101 163 13 / 10%);
+  --color-accent-fg: #4a750e;
+  --color-accent-emphasis: #4a750e;
+  --color-accent-muted: rgb(74 117 14 / 40%);
+  --color-accent-subtle: rgb(74 117 14 / 10%);
   --color-success-fg: #1a7f37;
   --color-attention-fg: #9a6700;
   --color-attention-muted: rgb(212 167 44 / 40%);
